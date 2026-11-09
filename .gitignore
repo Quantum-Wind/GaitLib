@@ -72,3 +72,12 @@ Testing/
 .gradle/
 .kotlin/
 !gradle/wrapper/gradle-wrapper.jar
+
+# Example robot project: vendordeps written by `./gradlew prepareExample`
+examples/gait-drive/vendordeps/GaitLib.json
+examples/gait-drive/vendordeps/GaitLibPhoenix6.json
+
+# Example robot project: files written by `./gradlew simulateNative`
+examples/gait-drive/logs/
+examples/gait-drive/networktables.json
+examples/gait-drive/simgui*.json

@@ -1,0 +1,100 @@
+// gaitlib-phoenix6: optional TalonFX/CANcoder/Pigeon 2 implementations of GaitLib's IO interfaces.
+//
+// It is a static library compiled against Phoenix 6's headers only. The robot project gets Phoenix
+// itself from CTRE's vendordep (GaitLibPhoenix6.json requires it), and GradleRIO links the right
+// Phoenix variant (hardware or simulation) into the robot program, so nothing here has to choose.
+// The unit tests link Phoenix's simulation libraries and run against simulated devices.
+
+repositories {
+    maven { url = 'https://maven.ctr-electronics.com/release/' }
+}
+
+// Platforms Phoenix 6 ships for (hardware or simulation).
+ext.phoenix6Platforms = ['linuxathena', 'linuxx86-64', 'linuxarm64', 'windowsx86-64', 'osxuniversal']
+
+def phoenix6SimArtifacts = [
+    'wpiapi-cpp-sim', 'tools-sim', 'simTalonSRX', 'simVictorSPX', 'simPigeonIMU', 'simProTalonFX',
+    'simProTalonFXS', 'simProCANcoder', 'simProPigeon2', 'simProCANrange', 'simProCANdi', 'simProCANdle',
+]
+
+nativeUtils {
+    nativeDependencyContainer {
+        phoenix6_api(getNativeDependencyTypeClass('WPIHeaderOnlyMavenDependency')) {
+            groupId = 'com.ctre.phoenix6'
+            artifactId = 'wpiapi-cpp'
+            headerClassifier = 'headers'
+            ext = 'zip'
+            version = project.phoenix6Version
+        }
+        phoenix6_tools(getNativeDependencyTypeClass('WPIHeaderOnlyMavenDependency')) {
+            groupId = 'com.ctre.phoenix6'
+            artifactId = 'tools'
+            headerClassifier = 'headers'
+            ext = 'zip'
+            version = project.phoenix6Version
+        }
+        phoenix6SimArtifacts.each { artifact ->
+            create("phoenix6sim_${artifact}", getNativeDependencyTypeClass('WPISharedMavenDependency')) {
+                groupId = 'com.ctre.phoenix6.sim'
+                artifactId = artifact
+                headerClassifier = 'headers'
+                ext = 'zip'
+                version = project.phoenix6Version
+                targetPlatforms.addAll(['linuxx86-64', 'windowsx86-64', 'osxuniversal'])
+            }
+        }
+        phoenix6_headers(getNativeDependencyTypeClass('AllPlatformsCombinedNativeDependency')) {
+            dependencies = ['phoenix6_api', 'phoenix6_tools']
+        }
+        // Only the desktop platforms the unit tests run on.
+        phoenix6_sim(getNativeDependencyTypeClass('CombinedIgnoreMissingPlatformNativeDependency')) {
+            def simDeps = phoenix6SimArtifacts.collect { "phoenix6sim_${it}".toString() }
+            dependencies = ['linuxx86-64': simDeps, 'windowsx86-64': simDeps, 'osxuniversal': simDeps]
+        }
+    }
+}
+
+def phoenixDesktop = project.desktopPlatform
+
+model {
+    components {
+        GaitLibPhoenix6(NativeLibrarySpec) {
+            sources {
+                cpp {
+                    source {
+                        srcDirs 'src/phoenix6/native/cpp'
+                        include '**/*.cpp'
+                    }
+                    exportedHeaders {
+                        srcDirs 'src/phoenix6/native/include'
+                    }
+                }
+            }
+            binaries.all {
+                // Static only (see above), and only where Phoenix exists.
+                if (it instanceof SharedLibraryBinarySpec || !(it.targetPlatform.name in phoenix6Platforms)) {
+                    it.buildable = false
+                }
+                lib library: 'GaitLib', linkage: 'shared'
+            }
+            nativeUtils.useRequiredLibrary(it, 'wpilib_shared', 'phoenix6_headers')
+        }
+    }
+    testSuites {
+        GaitLibPhoenix6Test {
+            sources.cpp {
+                source {
+                    srcDir 'src/test/phoenix6/cpp'
+                    include '**/*.cpp'
+                }
+            }
+            binaries.all {
+                if (it.targetPlatform.name != phoenixDesktop || it.buildType.name != 'debug') {
+                    it.buildable = false
+                }
+                lib library: 'GaitLib', linkage: 'shared'
+            }
+            nativeUtils.useRequiredLibrary(it, 'wpilib_executable_shared', 'googletest_static', 'phoenix6_sim')
+        }
+    }
+}

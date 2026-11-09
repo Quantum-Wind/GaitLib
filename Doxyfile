@@ -1,0 +1,34 @@
+# API reference for GaitLib (`doxygen` from the repo root; output in build/docs/html).
+# CI fails on any warning, so every public symbol must be documented.
+
+PROJECT_NAME           = GaitLib
+PROJECT_BRIEF          = "C++ library for the Gait variable-ratio swerve module"
+OUTPUT_DIRECTORY       = build/docs
+INPUT                  = README.md docs src/main/native/include src/phoenix6/native/include
+FILE_PATTERNS          = *.h *.md
+RECURSIVE              = YES
+USE_MDFILE_AS_MAINPAGE = README.md
+STRIP_FROM_PATH        = src/main/native/include src/phoenix6/native/include
+STRIP_FROM_INC_PATH    = src/main/native/include src/phoenix6/native/include
+FULL_PATH_NAMES        = YES
+
+EXTRACT_ALL            = NO
+EXTRACT_STATIC         = YES
+HIDE_UNDOC_RELATIONS   = NO
+JAVADOC_AUTOBRIEF      = YES
+BUILTIN_STL_SUPPORT    = YES
+MARKDOWN_SUPPORT       = YES
+SORT_MEMBER_DOCS       = NO
+
+
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = NO
+WARN_IF_INCOMPLETE_DOC = NO
+WARN_AS_ERROR          = FAIL_ON_WARNINGS
+
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+GENERATE_TREEVIEW      = YES
+HTML_OUTPUT            = html
+QUIET                  = YES

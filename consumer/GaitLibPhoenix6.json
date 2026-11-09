@@ -1,0 +1,45 @@
+{
+    "fileName": "GaitLibPhoenix6.json",
+    "name": "GaitLibPhoenix6",
+    "version": "${version}",
+    "frcYear": "2026",
+    "uuid": "09d5eca7-2caf-4b62-a4e3-d3004c29c571",
+    "mavenUrls": [
+        "${mavenUrl}"
+    ],
+    "jsonUrl": "",
+    "requires": [
+        {
+            "uuid": "e467a5a8-e046-4cef-9e5b-7efaa23098c4",
+            "errorMessage": "GaitLibPhoenix6 needs GaitLib. Add GaitLib.json from the same GaitLib release.",
+            "offlineFileName": "GaitLib.json"
+        },
+        {
+            "uuid": "e995de00-2c64-4df5-8831-c1441420ff19",
+            "errorMessage": "GaitLibPhoenix6 needs CTRE Phoenix 6 (built against ${phoenix6Version}). Install it from the WPILib vendor dependency manager.",
+            "offlineFileName": "Phoenix6-frc2026-latest.json",
+            "onlineUrl": "https://maven.ctr-electronics.com/release/com/ctre/phoenix6/latest/Phoenix6-frc2026-latest.json"
+        }
+    ],
+    "javaDependencies": [],
+    "jniDependencies": [],
+    "cppDependencies": [
+        {
+            "groupId": "${groupId}",
+            "artifactId": "gaitlib-phoenix6-cpp",
+            "version": "${version}",
+            "libName": "GaitLibPhoenix6",
+            "headerClassifier": "headers",
+            "sourcesClassifier": "sources",
+            "sharedLibrary": false,
+            "skipInvalidPlatforms": true,
+            "binaryPlatforms": [
+                "linuxathena",
+                "linuxx86-64",
+                "linuxarm64",
+                "windowsx86-64",
+                "osxuniversal"
+            ]
+        }
+    ]
+}

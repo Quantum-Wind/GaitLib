@@ -13,7 +13,7 @@
     "cppDependencies": [
         {
             "groupId": "${groupId}",
-            "artifactId": "${artifactId}",
+            "artifactId": "gaitlib-cpp",
             "version": "${version}",
             "libName": "GaitLib",
             "headerClassifier": "headers",

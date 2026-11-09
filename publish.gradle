@@ -1,68 +1,89 @@
 apply plugin: 'maven-publish'
 
-// GaitLib ships as a vendordep: GaitLib.json in the robot project's vendordeps/ points GradleRIO
-// at a public static Maven repo served by GitHub Pages from this repo's `maven` branch. CI publishes
-// into a checkout of that branch (-PmavenRepoDir) and pushes it on every push to main.
+// GaitLib ships as vendordeps: GaitLib.json (and optionally GaitLibPhoenix6.json) in the robot
+// project's vendordeps/ point GradleRIO at a public static Maven repo served by GitHub Pages from
+// this repo's `maven` branch. CI publishes into a checkout of that branch (-PmavenRepoDir) and pushes
+// it on every push to main.
 //
-// Maven layout (what GradleRIO's native dependency resolver expects):
-//   com.quantumwind:gaitlib-cpp:<version>
+// Maven layout (what GradleRIO's native dependency resolver expects), for each library:
+//   com.quantumwind:<artifact>:<version>
 //     classifier headers                     -> public headers
 //     classifier sources                     -> sources (for debugging)
 //     classifier <platform>[static][debug]   -> one zip per platform/linkage/build type,
 //                                               e.g. linuxathenastatic, windowsx86-64staticdebug
-def artifactBase = 'gaitlib-cpp'
+//
+//   gaitlib-cpp           every WPILib platform, shared and static
+//   gaitlib-phoenix6-cpp  Phoenix 6 platforms only, static only (see phoenix6.gradle)
+def libraries = [
+    [component: 'GaitLib', artifact: 'gaitlib-cpp', publication: 'cpp',
+     headers: 'src/main/native/include', sources: 'src/main/native/cpp',
+     vendordep: 'consumer/GaitLib.json'],
+    [component: 'GaitLibPhoenix6', artifact: 'gaitlib-phoenix6-cpp', publication: 'phoenix6',
+     headers: 'src/phoenix6/native/include', sources: 'src/phoenix6/native/cpp',
+     vendordep: 'consumer/GaitLibPhoenix6.json'],
+]
 def outputsFolder = file("$buildDir/outputs")
 def licenseFile = file("$rootDir/LICENSE")
 def mavenUrl = 'https://quantum-wind.github.io/GaitLib'
 def mavenRepoDir = project.findProperty('mavenRepoDir') ?: "$buildDir/maven-repo"
 
-task cppHeadersZip(type: Zip) {
-    destinationDirectory = outputsFolder
-    archiveBaseName = artifactBase
-    archiveVersion = ''
-    archiveClassifier = 'headers'
+libraries.each { library ->
+    library.headersZip = tasks.create("${library.publication}HeadersZip", Zip) {
+        destinationDirectory = outputsFolder
+        archiveBaseName = library.artifact
+        archiveVersion = ''
+        archiveClassifier = 'headers'
 
-    from(licenseFile)
-    from('src/main/native/include')
+        from(licenseFile)
+        from(library.headers)
+    }
+    library.sourcesZip = tasks.create("${library.publication}SourceZip", Zip) {
+        destinationDirectory = outputsFolder
+        archiveBaseName = library.artifact
+        archiveVersion = ''
+        archiveClassifier = 'sources'
+
+        from(licenseFile)
+        from(library.sources)
+    }
+    build.dependsOn library.headersZip, library.sourcesZip
 }
-
-task cppSourceZip(type: Zip) {
-    destinationDirectory = outputsFolder
-    archiveBaseName = artifactBase
-    archiveVersion = ''
-    archiveClassifier = 'sources'
-
-    from(licenseFile)
-    from('src/main/native/cpp')
-}
-
-build.dependsOn cppHeadersZip, cppSourceZip
 
 task vendordepJson(type: Copy) {
-    description = 'Generates GaitLib.json with this build\'s version.'
+    description = 'Generates the vendordep JSON files with this build\'s version.'
     group = 'publishing'
-    from 'consumer/GaitLib.json'
+    from libraries.collect { it.vendordep }
     into "$buildDir/generated/vendordep"
     def props = [version: project.version.toString(), groupId: project.group.toString(),
-                 artifactId: artifactBase, mavenUrl: mavenUrl]
+                 mavenUrl: mavenUrl, phoenix6Version: project.phoenix6Version.toString()]
     inputs.properties(props)
     expand(props)
 }
 
 build.dependsOn vendordepJson
 
-// One zip per buildable platform/linkage/build type of the GaitLib component.
-ext.createPlatformZipTasks = { components ->
+// Points examples/gait-drive at this checkout: publishes to mavenLocal and drops the matching
+// vendordeps into the example (they're gitignored there).
+tasks.register('prepareExample', Copy) {
+    description = 'Publishes GaitLib to mavenLocal and writes its vendordeps into examples/gait-drive.'
+    group = 'publishing'
+    dependsOn 'publishToMavenLocal'
+    from vendordepJson
+    into 'examples/gait-drive/vendordeps'
+}
+
+// One zip per buildable platform/linkage/build type of a library component.
+ext.createPlatformZipTasks = { components, componentName, artifactBase ->
     def tasksByClassifier = [:]
     components.each { component ->
-        if (!(component in NativeLibrarySpec) || component.name != 'GaitLib') return
+        if (!(component in NativeLibrarySpec) || component.name != componentName) return
         component.binaries.each { binary ->
             if (!binary.buildable) return
             def classifier = nativeUtils.getPublishClassifier(binary)
             def zipTask = tasksByClassifier[classifier]
             if (zipTask == null) {
                 zipTask = project.tasks.create("${artifactBase}-${classifier}", Zip) {
-                    description = "Creates the GaitLib archive for ${classifier}"
+                    description = "Creates the ${componentName} archive for ${classifier}"
                     destinationDirectory = outputsFolder
                     archiveBaseName = artifactBase
                     archiveVersion = ''
@@ -108,25 +129,28 @@ def combinedDir = project.findProperty('combinedDir')
 
 model {
     publishing {
-        def platformZips = createPlatformZipTasks($.components)
+        def components = $.components
         publications {
-            cpp(MavenPublication) {
-                groupId = project.group
-                artifactId = artifactBase
-                version = project.version
+            libraries.each { library ->
+                def platformZips = createPlatformZipTasks(components, library.component, library.artifact)
+                create(library.publication, MavenPublication) {
+                    groupId = project.group
+                    artifactId = library.artifact
+                    version = project.version
 
-                if (combinedDir != null) {
-                    fileTree(combinedDir) { include "${artifactBase}-*.zip" }.each { zip ->
-                        def zipClassifier = zip.name - "${artifactBase}-" - '.zip'
-                        artifact(zip) {
-                            classifier = zipClassifier
-                            extension = 'zip'
+                    if (combinedDir != null) {
+                        fileTree(combinedDir) { include "${library.artifact}-*.zip" }.each { zip ->
+                            def zipClassifier = zip.name - "${library.artifact}-" - '.zip'
+                            artifact(zip) {
+                                classifier = zipClassifier
+                                extension = 'zip'
+                            }
                         }
+                    } else {
+                        platformZips.each { artifact it }
+                        artifact library.headersZip
+                        artifact library.sourcesZip
                     }
-                } else {
-                    platformZips.each { artifact it }
-                    artifact cppHeadersZip
-                    artifact cppSourceZip
                 }
             }
         }

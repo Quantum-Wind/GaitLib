@@ -1,0 +1,84 @@
+// Example robot program for GaitLib. Builds against the GaitLib checked out above it:
+//   (repo root) ./gradlew prepareExample      # publishes GaitLib to mavenLocal, writes vendordeps
+//   (here)      ./gradlew build               # or simulateNative
+plugins {
+    id 'cpp'
+    id 'google-test-test-suite'
+    id 'edu.wpi.first.GradleRIO' version '2026.2.1'
+}
+
+// The vendordeps written by prepareExample point at this machine's local GaitLib build.
+repositories {
+    mavenLocal()
+}
+
+deploy {
+    targets {
+        roborio(getTargetTypeClass('RoboRIO')) {
+            team = project.frc.getTeamOrDefault(0)
+            debug = project.frc.getDebugOrDefault(false)
+
+            artifacts {
+                frcCpp(getArtifactTypeClass('FRCNativeArtifact')) {
+                }
+            }
+        }
+    }
+}
+
+def deployArtifact = deploy.targets.roborio.artifacts.frcCpp
+
+// Simulation is the main use of this example.
+def includeDesktopSupport = true
+
+wpi.sim.addGui().defaultEnabled = true
+wpi.sim.addDriverstation()
+
+model {
+    components {
+        frcUserProgram(NativeExecutableSpec) {
+            targetPlatform wpi.platforms.roborio
+            if (includeDesktopSupport) {
+                targetPlatform wpi.platforms.desktop
+            }
+
+            sources.cpp {
+                source {
+                    srcDir 'src/main/cpp'
+                    include '**/*.cpp'
+                }
+                exportedHeaders {
+                    srcDir 'src/main/include'
+                }
+            }
+
+            deployArtifact.component = it
+            wpi.cpp.enableExternalTasks(it)
+
+            // Installs the sim GUI and driver station extensions next to the desktop binary.
+            wpi.sim.enable(it)
+
+            wpi.cpp.vendor.cpp(it)
+            wpi.cpp.deps.wpilib(it)
+        }
+    }
+    // Runs the robot program under simulated time (desktop only).
+    testSuites {
+        frcUserProgramTest(GoogleTestTestSuiteSpec) {
+            testing $.components.frcUserProgram
+
+            sources.cpp {
+                source {
+                    srcDir 'src/test/cpp'
+                    include '**/*.cpp'
+                }
+            }
+
+            wpi.cpp.enableExternalTasks(it)
+
+            wpi.cpp.vendor.cpp(it)
+            wpi.cpp.deps.wpilib(it)
+            wpi.cpp.deps.googleTest(it)
+        }
+    }
+}

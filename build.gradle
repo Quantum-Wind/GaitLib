@@ -30,6 +30,7 @@ nativeUtils {
 }
 
 def desktopPlatform = NativePlatforms.desktop
+ext.desktopPlatform = desktopPlatform  // for applied scripts, which can't see plugin classes
 
 model {
     components {
@@ -47,6 +48,24 @@ model {
             }
             nativeUtils.useRequiredLibrary(it, 'wpilib_shared')
         }
+        // Desktop drive-cycle analysis tool (tools/drive-cycle). Never published.
+        DriveCycle(NativeExecutableSpec) {
+            sources {
+                cpp {
+                    source {
+                        srcDirs 'tools/drive-cycle'
+                        include '**/*.cpp'
+                    }
+                }
+            }
+            binaries.all {
+                if (it.targetPlatform.name != desktopPlatform) {
+                    it.buildable = false
+                }
+                lib library: 'GaitLib', linkage: 'shared'
+            }
+            nativeUtils.useRequiredLibrary(it, 'wpilib_executable_shared')
+        }
     }
     testSuites {
         // The google-test plugin creates GaitLibTest for the GaitLib component; this configures it.
@@ -55,6 +74,10 @@ model {
                 source {
                     srcDir 'src/test/native/cpp'
                     include '**/*.cpp'
+                }
+                // Shared test helpers (TestModules.h) from any test directory.
+                exportedHeaders {
+                    srcDir 'src/test/native/cpp'
                 }
             }
 
@@ -67,9 +90,14 @@ model {
 
             nativeUtils.useRequiredLibrary(it, 'wpilib_executable_shared', 'googletest_static')
         }
+        // The google-test plugin makes a suite for every component; the tool has no tests.
+        DriveCycleTest {
+            binaries.all { it.buildable = false }
+        }
     }
 }
 
+apply from: 'phoenix6.gradle'
 apply from: 'publish.gradle'
 
 tasks.register('rootCompileCommands') {
@@ -89,35 +117,42 @@ tasks.named('build') { dependsOn 'rootCompileCommands' }
 
 // Every source file has exactly one test file at the mirrored path:
 //   src/main/native/cpp/sim/ModuleIOSim.cpp <-> src/test/native/cpp/sim/ModuleIOSimTest.cpp
+//   src/phoenix6/native/cpp/ModuleIOTalonFX.cpp <-> src/test/phoenix6/cpp/ModuleIOTalonFXTest.cpp
 // main.cpp (the GoogleTest entry point) is the only test file without a source.
-def mainSourceDir = file('src/main/native/cpp')
-def testSourceDir = file('src/test/native/cpp')
+def mirroredTrees = ['src/main/native/cpp': 'src/test/native/cpp',
+                     'src/phoenix6/native/cpp': 'src/test/phoenix6/cpp']
 def checkTestMirror = tasks.register('checkTestMirror') {
     group = 'verification'
-    description = 'Fails unless src/test/native/cpp mirrors src/main/native/cpp one-to-one.'
-    inputs.dir(mainSourceDir)
-    inputs.dir(testSourceDir)
+    description = 'Fails unless every test tree mirrors its source tree one-to-one.'
+    mirroredTrees.each { source, test ->
+        inputs.dir(source)
+        inputs.dir(test)
+    }
     outputs.upToDateWhen { true }
     doLast {
         def relative = { File root -> fileTree(root) { include '**/*.cpp' }.files
                 .collect { root.toPath().relativize(it.toPath()).toString().replace('\\', '/') } as Set }
-        def expected = relative(mainSourceDir).collect { it.replaceAll(/\.cpp$/, 'Test.cpp') } as Set
-        def actual = relative(testSourceDir) - 'main.cpp'
-        def missing = (expected - actual).sort()
-        def orphaned = (actual - expected).sort()
-        if (missing || orphaned) {
-            def lines = missing.collect { "  missing test:  src/test/native/cpp/$it" } +
-                    orphaned.collect { "  orphaned test: src/test/native/cpp/$it (no matching source)" }
-            throw new GradleException("Test tree does not mirror src/main/native/cpp:\n" + lines.join('\n'))
+        def lines = []
+        mirroredTrees.each { source, test ->
+            def expected = relative(file(source)).collect { it.replaceAll(/\.cpp$/, 'Test.cpp') } as Set
+            def actual = relative(file(test)) - 'main.cpp'
+            lines += (expected - actual).sort().collect { "  missing test:  $test/$it" }
+            lines += (actual - expected).sort().collect { "  orphaned test: $test/$it (no matching source)" }
+        }
+        if (lines) {
+            throw new GradleException("Test trees do not mirror their sources:\n" + lines.join('\n'))
         }
     }
 }
 tasks.named('check') { dependsOn checkTestMirror }
 
 // `./gradlew coverage` builds the desktop debug binaries with gcov instrumentation, runs the unit
-// tests, and fails unless gcovr (settings in gcovr.cfg) reports 100% coverage of src/main/native.
-// Instrumentation is only added when the coverage task is requested, so it never ships in a build.
-def desktopTestRunTask = "runGaitLibTest${desktopPlatform.capitalize()}DebugGoogleTestExe"
+// tests, and fails unless gcovr (settings in gcovr.cfg) reports 100% coverage of src/main/native and
+// src/phoenix6/native. Instrumentation is only added when the coverage task is requested, so it
+// never ships in a build.
+def desktopTestRunTasks = ['GaitLibTest', 'GaitLibPhoenix6Test'].collect {
+    "run${it}${desktopPlatform.capitalize()}DebugGoogleTestExe".toString()
+}
 def coverageRequested = gradle.startParameter.taskNames.any { it == 'coverage' || it.endsWith(':coverage') }
 if (coverageRequested) {
     model {
@@ -135,19 +170,23 @@ if (coverageRequested) {
 tasks.register('coverage', Exec) {
     group = 'verification'
     description = 'Runs the unit tests with gcov and enforces 100% coverage (requires gcovr, Linux/GCC).'
-    dependsOn checkTestMirror, tasks.matching { it.name == desktopTestRunTask }
+    dependsOn checkTestMirror, tasks.matching { it.name in desktopTestRunTasks }
     workingDir = projectDir
     commandLine 'gcovr', '--config', 'gcovr.cfg'
     doFirst { layout.buildDirectory.dir('reports/coverage').get().asFile.mkdirs() }
 }
 
 if (coverageRequested) {
-    tasks.matching { it.name == desktopTestRunTask }.configureEach { runTask ->
-        // Always rerun from zeroed counters so stale .gcda files can't inflate the result.
-        runTask.outputs.upToDateWhen { false }
-        runTask.doFirst {
+    // Always rerun from zeroed counters so stale .gcda files can't inflate the result. This runs
+    // once before all the test runs, which then add up into the same counters.
+    def resetCoverageCounters = tasks.register('resetCoverageCounters') {
+        doLast {
             fileTree(layout.buildDirectory) { include '**/*.gcda' }.each { it.delete() }
         }
+    }
+    tasks.matching { it.name in desktopTestRunTasks }.configureEach { runTask ->
+        runTask.outputs.upToDateWhen { false }
+        runTask.dependsOn resetCoverageCounters
     }
 }
 
