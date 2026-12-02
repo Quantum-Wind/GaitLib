@@ -62,14 +62,16 @@ task vendordepJson(type: Copy) {
 
 build.dependsOn vendordepJson
 
-// Points examples/gait-drive at this checkout: publishes to mavenLocal and drops the matching
-// vendordeps into the example (they're gitignored there).
+// Points the example projects at this checkout: publishes to mavenLocal and drops the matching
+// vendordeps into each example (they're gitignored there).
 tasks.register('prepareExample', Copy) {
-    description = 'Publishes GaitLib to mavenLocal and writes its vendordeps into examples/gait-drive.'
+    description = 'Publishes GaitLib to mavenLocal and writes its vendordeps into the example projects.'
     group = 'publishing'
     dependsOn 'publishToMavenLocal'
-    from vendordepJson
-    into 'examples/gait-drive/vendordeps'
+    into 'examples'
+    ['gait-drive', 'transmission-bench'].each { example ->
+        into("${example}/vendordeps") { from vendordepJson }
+    }
 }
 
 // One zip per buildable platform/linkage/build type of a library component.

@@ -8,6 +8,8 @@
 
 #include "gaitlib/control/actuation/CVTActuatorController.h"
 #include "gaitlib/transmission/CVTIO.h"
+#include "gaitlib/transmission/RatioEstimateFilter.h"
+#include "gaitlib/transmission/ShiftFeedback.h"
 #include "gaitlib/transmission/ShiftInterlocks.h"
 #include "gaitlib/transmission/Transmission.h"
 
@@ -30,10 +32,40 @@ struct CVTTransmissionConfig {
   double maxRatio;
 
   /**
-   * The CVT counts as shifting while the measured ratio is further than this
-   * from the setpoint.
+   * The CVT counts as engaged once the measured ratio is within this of the
+   * setpoint (for engageTime).
    */
   double shiftingTolerance = 0.02;
+
+  /**
+   * Once engaged, the CVT only counts as shifting again when the measured
+   * ratio is further than this from the setpoint, or the setpoint moves by
+   * more than shiftingTolerance. Wider than shiftingTolerance gives the state
+   * hysteresis, so a noisy measurement near the edge doesn't flip it every
+   * loop. Anything narrower acts as shiftingTolerance.
+   */
+  double releaseTolerance = 0.02;
+
+  /**
+   * The measured ratio has to stay within shiftingTolerance this long before
+   * the CVT counts as engaged.
+   */
+  units::second_t engageTime = 0_s;
+
+  /**
+   * kEncoderEstimate: time constant of the low-pass filter on the estimate
+   * (RatioEstimateFilter). Zero uses the raw estimate. The filtered ratio also
+   * sets the drive command, so a long one makes the drive lag the CVT.
+   */
+  units::second_t ratioFilterTimeConstant = 0_s;
+
+  /**
+   * Where the measured ratio comes from: CVTIOInputs::ratio (kSensor), or the
+   * encoder estimate for an actuator without a ratio sensor
+   * (kEncoderEstimate). With the estimate, the last known ratio is held while
+   * the wheel is too slow to estimate it.
+   */
+  ShiftFeedback feedback = ShiftFeedback::kSensor;
 
   /** When the CVT refuses to move. */
   ShiftInterlocks interlocks;
@@ -68,7 +100,8 @@ class CVTTransmission : public Transmission {
   double GetMaxRatio() const override { return m_config.maxRatio; }
   std::vector<double> GetAvailableRatios() const override { return {}; }
   /**
-   * kShifting while the measured ratio is away from the setpoint; kFault
+   * kShifting while the measured ratio is away from the setpoint (with the
+   * hysteresis of shiftingTolerance, releaseTolerance and engageTime); kFault
    * without the ratio sensor.
    */
   ShiftState GetShiftState() const override { return m_state; }
@@ -92,6 +125,9 @@ class CVTTransmission : public Transmission {
   void InitSendable(wpi::SendableBuilder& builder) override;
 
  private:
+  /** Works out m_state from the measured ratio this loop. */
+  void UpdateState(units::second_t dt);
+
   CVTTransmissionConfig m_config;
   std::unique_ptr<CVTIO> m_io;
   std::unique_ptr<CVTActuatorController> m_actuatorController;
@@ -101,6 +137,11 @@ class CVTTransmission : public Transmission {
   double m_ratio;
   double m_setpoint;
   ShiftState m_state = ShiftState::kEngaged;
+  /** Setpoint the CVT last engaged at. */
+  double m_engagedSetpoint;
+  /** How long the measured ratio has been within shiftingTolerance. */
+  units::second_t m_withinTime = 0_s;
+  RatioEstimateFilter m_estimateFilter;
 };
 
 }  // namespace gaitlib

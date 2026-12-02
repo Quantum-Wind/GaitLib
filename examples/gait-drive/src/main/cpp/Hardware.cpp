@@ -8,10 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include <frc/AnalogPotentiometer.h>
-#include <frc/DigitalInput.h>
 #include <frc/RobotBase.h>
-#include <frc/Servo.h>
 #include <frc/system/plant/DCMotor.h>
 #include <gaitlib/control/shifting/MPCPolicy.h>
 #include <gaitlib/control/shifting/ManualPolicy.h>
@@ -19,6 +16,8 @@
 #include <gaitlib/control/shifting/PowerBandPolicy.h>
 #include <gaitlib/control/shifting/RatioSearchPolicy.h>
 #include <gaitlib/control/shifting/SpeedThresholdPolicy.h>
+#include <gaitlib/hardware/CVTIOServo.h>
+#include <gaitlib/hardware/DiscreteIOServo.h>
 #include <gaitlib/phoenix6/GyroIOPigeon2.h>
 #include <gaitlib/phoenix6/ModuleIOTalonFX.h>
 #include <gaitlib/sim/CVTIOSim.h>
@@ -42,62 +41,34 @@ constexpr units::revolutions_per_minute_t kMaxMotorSpeed = 6000_rpm;
 /** Drive motor speed the rule-based policies hold (near peak power). */
 constexpr units::revolutions_per_minute_t kTargetMotorSpeed = 4774.6_rpm;
 
-// --- Example shifting actuators (placeholders for the real mechanisms) ---
+// --- Shifting actuators (placeholders for the real mechanisms) ---
 
-/** CVT moved by a servo, with a potentiometer reading the ratio. */
-class CVTIOServo : public CVTIO {
- public:
-  CVTIOServo(int servoChannel, int potChannel,
-             const CVTTransmissionConfig& config)
-      : m_servo{servoChannel},
-        // Pot reads 0..1 across the travel from minRatio to maxRatio.
-        m_pot{potChannel, 1.0, 0.0},
-        m_config{config} {}
+/** Servo pulse range at either end of the travel; check the servo's datasheet.
+ */
+constexpr units::microsecond_t kServoMinPulse = 1000_us;
+constexpr units::microsecond_t kServoMaxPulse = 2000_us;
 
-  void UpdateInputs(CVTIOInputs& inputs) override {
-    inputs.connected = true;
-    inputs.actuatorPosition = m_pot.Get();
-    inputs.ratio =
-        m_config.minRatio +
-        inputs.actuatorPosition * (m_config.maxRatio - m_config.minRatio);
-  }
-  void SetRatio(double ratio) override {
-    m_servo.Set((ratio - m_config.minRatio) /
-                (m_config.maxRatio - m_config.minRatio));
-  }
-  void Stop() override { m_servo.SetDisabled(); }
+/** CVT moved by a servo, with a potentiometer reading its position. */
+std::unique_ptr<CVTIO> MakeCVTIO(int index) {
+  hardware::ServoConfig servo{index, kServoMinPulse, kServoMaxPulse};
+  // Pot reads 0.5 V at one end of the travel and 4.5 V at the other.
+  servo.feedback = hardware::ServoFeedbackConfig{
+      hardware::ServoFeedbackConfig::Type::kAnalog, index, 0.5, 4.5};
+  // Ratio across the servo's travel: measure it on the mechanism.
+  return std::make_unique<hardware::CVTIOServo>(hardware::CVTIOServoConfig{
+      servo, {{0.0, CVTConfig().maxRatio}, {1.0, CVTConfig().minRatio}}});
+}
 
- private:
-  frc::Servo m_servo;
-  frc::AnalogPotentiometer m_pot;
-  CVTTransmissionConfig m_config;
-};
-
-/** Shifter moved by a servo, with a limit switch per gear. */
-class DiscreteIOServo : public DiscreteIO {
- public:
-  DiscreteIOServo(int servoChannel, std::array<int, 2> gearSwitchChannels)
-      : m_servo{servoChannel},
-        m_gearSwitches{frc::DigitalInput{gearSwitchChannels[0]},
-                       frc::DigitalInput{gearSwitchChannels[1]}} {}
-
-  void UpdateInputs(DiscreteIOInputs& inputs) override {
-    inputs.connected = true;
-    inputs.actuatorPosition = m_servo.Get();
-    inputs.engagedGear.reset();
-    for (int gear = 0; gear < static_cast<int>(m_gearSwitches.size()); ++gear) {
-      if (!m_gearSwitches[gear].Get()) {  // switches pull low when made
-        inputs.engagedGear = gear;
-      }
-    }
-  }
-  void SetGear(int gear) override { m_servo.Set(gear == 0 ? 0.2 : 0.8); }
-  void Stop() override { m_servo.SetDisabled(); }
-
- private:
-  frc::Servo m_servo;
-  std::array<frc::DigitalInput, 2> m_gearSwitches;
-};
+/**
+ * Shifter moved by a servo with no sensor; MakeRealModule() has the
+ * transmission confirm engagement from the encoders.
+ */
+std::unique_ptr<DiscreteIO> MakeDiscreteIO(int index) {
+  return std::make_unique<hardware::DiscreteIOServo>(
+      hardware::DiscreteIOServoConfig{
+          hardware::ServoConfig{index, kServoMinPulse, kServoMaxPulse},
+          /*gearPositions=*/{0.2, 0.8}, /*positionTolerance=*/0.05});
+}
 
 // --- Module construction ---
 
@@ -139,13 +110,14 @@ std::unique_ptr<GaitModule> MakeRealModule(Mechanism mechanism, int index) {
 
   std::unique_ptr<Transmission> transmission;
   if (mechanism == Mechanism::kCVT) {
-    transmission = std::make_unique<CVTTransmission>(
-        CVTConfig(), std::make_unique<CVTIOServo>(index, index, CVTConfig()));
+    transmission =
+        std::make_unique<CVTTransmission>(CVTConfig(), MakeCVTIO(index));
   } else {
-    transmission = std::make_unique<DiscreteTransmission>(
-        TwoSpeedConfig(),
-        std::make_unique<DiscreteIOServo>(
-            index, std::array<int, 2>{2 * index, 2 * index + 1}));
+    // The servo shifter has no gear sensor: confirm gears from the encoders.
+    auto config = TwoSpeedConfig();
+    config.feedback = ShiftFeedback::kEncoderEstimate;
+    transmission =
+        std::make_unique<DiscreteTransmission>(config, MakeDiscreteIO(index));
   }
   return std::make_unique<GaitModule>(
       ModuleGeometry(), std::make_unique<phoenix6::ModuleIOTalonFX>(io),

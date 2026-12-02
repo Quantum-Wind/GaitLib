@@ -166,3 +166,16 @@ everything also goes into the `.wpilog` under `examples/gait-drive/logs/`:
 
 Each combination's `GaitDrive` is also on SmartDashboard as a Sendable, for example
 `Drive (CVT, MPC)`.
+
+## Measuring a transmission's efficiency
+
+`examples/transmission-bench` is the robot program for the efficiency test bench:
+- one Falcon 500 drives the transmission input;
+- a second Falcon 500 loads the output;
+- a load cell on a reaction arm measures the output torque;
+- a servo shifts the transmission through GaitLib's own transmission logic (`gaitlib::hardware`
+  servo IO, with the ratio confirmed from the encoders).
+
+Test mode sweeps ratio × input speed × load torque and writes efficiency at each point to a CSV.
+Its README covers wiring, load cell calibration, and running it in simulation against a bench
+with a known efficiency.

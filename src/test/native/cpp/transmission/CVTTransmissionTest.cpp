@@ -4,6 +4,7 @@
 #include <memory>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 #include <frc/smartdashboard/SendableBuilderImpl.h>
 #include <gtest/gtest.h>
@@ -293,4 +294,181 @@ TEST(CVTTransmissionTest, StopEndsTheActuatorLoopUntilTheNextRequest) {
   rig.transmission->RequestRatio(1.0);
   rig.transmission->Periodic({});
   EXPECT_EQ(rig.io->voltageCount, 1);
+}
+
+TEST(CVTTransmissionTest, EncoderEstimateFeedbackTracksEstimate) {
+  auto config = test::TestCVTConfig();
+  config.feedback = ShiftFeedback::kEncoderEstimate;
+  Rig rig{config};
+  auto& cvt = *rig.transmission;
+  rig.io->next.ratio = 0.5;  // ignored: only the commanded ratio
+
+  // No estimate yet (wheel too slow): hold the starting ratio.
+  cvt.Periodic({});
+  EXPECT_DOUBLE_EQ(cvt.GetEffectiveRatio(), 2.0);
+
+  cvt.RequestRatio(1.0);
+  EXPECT_DOUBLE_EQ(rig.io->lastSetpoint, 1.0);
+  TransmissionContext context;
+  context.estimatedRatio = 1.5;
+  cvt.Periodic(context);
+  EXPECT_DOUBLE_EQ(cvt.GetEffectiveRatio(), 1.5);
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kShifting);
+  EXPECT_DOUBLE_EQ(cvt.GetDriveCommand().ratio, 1.5);
+
+  // Wheel stops: hold the last estimate.
+  cvt.Periodic({});
+  EXPECT_DOUBLE_EQ(cvt.GetEffectiveRatio(), 1.5);
+
+  context.estimatedRatio = 1.01;
+  cvt.Periodic(context);
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kEngaged);
+
+  context.estimatedRatio = 9.0;  // clamped to the range
+  cvt.Periodic(context);
+  EXPECT_DOUBLE_EQ(cvt.GetEffectiveRatio(), 2.0);
+}
+
+namespace {
+CVTTransmissionConfig HysteresisConfig() {
+  auto config = test::TestCVTConfig();
+  config.feedback = ShiftFeedback::kEncoderEstimate;
+  config.shiftingTolerance = 0.05;
+  config.releaseTolerance = 0.2;
+  config.engageTime = 60_ms;
+  return config;
+}
+
+TransmissionContext Estimate(double ratio) {
+  TransmissionContext context;
+  context.estimatedRatio = ratio;
+  return context;
+}
+
+/** State changes over `estimates`, one loop each. */
+int CountTransitions(CVTTransmission& cvt, const std::vector<double>& estimates) {
+  int transitions = 0;
+  ShiftState last = cvt.GetShiftState();
+  for (double estimate : estimates) {
+    cvt.Periodic(Estimate(estimate));
+    if (cvt.GetShiftState() != last) {
+      ++transitions;
+      last = cvt.GetShiftState();
+    }
+  }
+  return transitions;
+}
+}  // namespace
+
+TEST(CVTTransmissionTest, EngagesOnlyAfterEngageTime) {
+  Rig rig{HysteresisConfig()};
+  auto& cvt = *rig.transmission;
+  cvt.RequestRatio(1.0);
+  cvt.Periodic(Estimate(1.5));
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kShifting);
+
+  cvt.Periodic(Estimate(1.01));
+  cvt.Periodic(Estimate(1.01));
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kShifting);
+  // Leaving the tolerance restarts the count.
+  cvt.Periodic(Estimate(1.1));
+  cvt.Periodic(Estimate(1.01));
+  cvt.Periodic(Estimate(1.01));
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kShifting);
+  cvt.Periodic(Estimate(1.01));  // 60 ms inside
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kEngaged);
+}
+
+TEST(CVTTransmissionTest, EngagedHoldsInsideTheReleaseBand) {
+  Rig rig{HysteresisConfig()};
+  auto& cvt = *rig.transmission;
+  cvt.RequestRatio(1.0);
+  for (int i = 0; i < 3; ++i) {
+    cvt.Periodic(Estimate(1.0));
+  }
+  ASSERT_EQ(cvt.GetShiftState(), ShiftState::kEngaged);
+
+  // Wider than shiftingTolerance, inside releaseTolerance: still engaged.
+  cvt.Periodic(Estimate(1.15));
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kEngaged);
+  cvt.Periodic(Estimate(0.85));
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kEngaged);
+
+  cvt.Periodic(Estimate(1.25));  // out of the release band
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kShifting);
+}
+
+TEST(CVTTransmissionTest, NewSetpointLeavesEngaged) {
+  Rig rig{HysteresisConfig()};
+  auto& cvt = *rig.transmission;
+  cvt.RequestRatio(1.0);
+  for (int i = 0; i < 3; ++i) {
+    cvt.Periodic(Estimate(1.0));
+  }
+  ASSERT_EQ(cvt.GetShiftState(), ShiftState::kEngaged);
+
+  // Inside the release band of the old setpoint, but a new setpoint.
+  cvt.RequestRatio(1.1);
+  cvt.Periodic(Estimate(1.0));
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kShifting);
+  for (int i = 0; i < 3; ++i) {
+    cvt.Periodic(Estimate(1.1));
+  }
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kEngaged);
+
+  // A setpoint that moves by less than shiftingTolerance keeps it engaged.
+  cvt.RequestRatio(1.12);
+  cvt.Periodic(Estimate(1.1));
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kEngaged);
+}
+
+TEST(CVTTransmissionTest, NarrowReleaseToleranceActsAsShiftingTolerance) {
+  auto config = HysteresisConfig();
+  config.releaseTolerance = 0.0;
+  config.engageTime = 0_s;
+  Rig rig{config};
+  auto& cvt = *rig.transmission;
+  cvt.RequestRatio(1.0);
+  cvt.Periodic(Estimate(1.04));
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kEngaged);
+  cvt.Periodic(Estimate(1.06));
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kShifting);
+}
+
+TEST(CVTTransmissionTest, FilteredNoisyEstimateEngagesOnce) {
+  // Noise like the bench's encoder estimate: up to 0.3 either side of the
+  // setpoint, changing every loop.
+  std::vector<double> estimates;
+  for (int i = 0; i < 150; ++i) {
+    estimates.push_back(std::vector<double>{1.0, 1.3, 1.0, 0.7}[i % 4]);
+  }
+
+  auto raw = HysteresisConfig();
+  raw.releaseTolerance = raw.shiftingTolerance;
+  raw.engageTime = 0_s;
+  Rig chattering{raw};
+  chattering.transmission->RequestRatio(1.0);
+  EXPECT_GT(CountTransitions(*chattering.transmission, estimates), 100);
+
+  auto filtered = HysteresisConfig();
+  filtered.ratioFilterTimeConstant = 0.5_s;
+  Rig steady{filtered};
+  steady.transmission->RequestRatio(1.0);
+  // Shifting toward the new setpoint, then engaged for good.
+  EXPECT_EQ(CountTransitions(*steady.transmission, estimates), 2);
+  EXPECT_EQ(steady.transmission->GetShiftState(), ShiftState::kEngaged);
+}
+
+TEST(CVTTransmissionTest, SensorLossUsesTheFilteredEstimate) {
+  auto config = test::TestCVTConfig();
+  config.ratioFilterTimeConstant = 0.1_s;
+  Rig rig{config};
+  auto& cvt = *rig.transmission;
+  rig.io->next.connected = false;
+  cvt.Periodic(Estimate(1.0));
+  EXPECT_DOUBLE_EQ(cvt.GetEffectiveRatio(), 1.0);
+  cvt.Periodic(Estimate(2.0));
+  EXPECT_GT(cvt.GetEffectiveRatio(), 1.0);
+  EXPECT_LT(cvt.GetEffectiveRatio(), 1.5);
+  EXPECT_EQ(cvt.GetShiftState(), ShiftState::kFault);
 }

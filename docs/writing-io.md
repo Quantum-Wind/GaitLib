@@ -78,28 +78,45 @@ FOC.
 
 ## A shifting actuator
 
-`DiscreteIO` for a servo actuator with a gear sensor, as a sketch:
+### Servos (`gaitlib::hardware`)
+
+For a mechanism moved by a PWM servo, `CVTIOServo` and `DiscreteIOServo` need nothing beyond
+WPILib. Both take a `ServoConfig`: the PWM channel, the pulse widths at either end of the travel
+(from the servo's datasheet), and optionally a `ServoFeedbackConfig` for a position sensor, either
+an analog voltage (a potentiometer) or an absolute duty-cycle encoder. Positions are 0..1 across the
+travel.
 
 ```cpp
-class DiscreteIOServo : public gaitlib::DiscreteIO {
- public:
-  void UpdateInputs(gaitlib::DiscreteIOInputs& inputs) override {
-    inputs.connected = true;
-    inputs.actuatorPosition = m_servo.GetPosition();
-    // Engaged once the gear sensor confirms the commanded gear.
-    inputs.engagedGear = m_gearSensor.Get() == m_commanded
-                             ? std::optional<int>{m_commanded}
-                             : std::nullopt;
-  }
-  void SetGear(int gear) override {
-    m_commanded = gear;
-    m_servo.SetPosition(gear == 0 ? 0.2 : 0.8);
-  }
-  void Stop() override { m_servo.SetDisabled(); }
-  // ...
-};
+#include <gaitlib/hardware/CVTIOServo.h>
+#include <gaitlib/hardware/DiscreteIOServo.h>
+
+using namespace gaitlib;
+
+// CVT: the ratio at measured servo positions, interpolated in between.
+hardware::CVTIOServoConfig cvtIo{hardware::ServoConfig{0, 1000_us, 2000_us},
+                                 {{0.0, 2.0}, {0.5, 1.1}, {1.0, 0.5}}};
+CVTTransmissionConfig cvt{0.5, 2.0, 6000_rpm};
+cvt.feedback = ShiftFeedback::kEncoderEstimate;  // no ratio sensor
+auto cvtTransmission = std::make_unique<CVTTransmission>(
+    cvt, std::make_unique<hardware::CVTIOServo>(cvtIo));
+
+// Discrete: one servo position per gear.
+hardware::ServoConfig servo{1, 1000_us, 2000_us};
+servo.feedback = hardware::ServoFeedbackConfig{
+    hardware::ServoFeedbackConfig::Type::kAnalog, 0, 0.5, 4.5};  // volts at 0 and 1
+hardware::DiscreteIOServoConfig shifterIo{servo, {0.2, 0.8}, 0.05};
 ```
 
-`CVTIO` follows the same pattern, but with `SetRatio(double)` and a measured `ratio`. If the actuator
-has no loop of its own, also implement `SupportsActuatorVoltage()` and `SetActuatorVoltage()`, then give the
-transmission a `CVTActuatorController` (see @ref transmissions).
+With a sensor, the IO reports the measured position: the ratio through the calibration, or the gear
+whose position it is within tolerance of. Without one, a PWM servo can't report anything, so the IO
+reports what it commanded. Set `ShiftFeedback::kEncoderEstimate` in the transmission config so the
+encoders confirm the ratio instead (see @ref transmissions). A position sensor only shows that the
+actuator arrived. If the mechanism can fail to engage with the actuator in place, use the estimate
+even with a sensor.
+
+### Other actuators
+
+Implement `CVTIO` or `DiscreteIO` directly. `UpdateInputs()` reads, `SetRatio()`/`SetGear()`
+command, `Stop()` neutrals. If a CVT actuator has no loop of its own, also implement
+`SupportsActuatorVoltage()` and `SetActuatorVoltage()`, then give the transmission a
+`CVTActuatorController` (see @ref transmissions).

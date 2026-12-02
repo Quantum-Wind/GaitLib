@@ -206,6 +206,33 @@ TEST(GaitModuleTest, DiscreteShiftsUpUnderSpeedThresholds) {
   EXPECT_NEAR(*rig.module->GetEstimatedRatio(), 1.0, 0.01);
 }
 
+TEST(GaitModuleTest, DiscreteShiftsConfirmedByEncoderEstimate) {
+  auto discrete = test::TestDiscreteConfig();
+  discrete.feedback = ShiftFeedback::kEncoderEstimate;
+  auto policy = [] {
+    return std::make_unique<SpeedThresholdPolicy>(
+        std::vector<double>{2.0, 1.0}, std::vector{6.56_fps});
+  };
+
+  // The simulated gear engages within the actuator travel time.
+  auto rig = MakeDiscreteRig({}, discrete, policy());
+  RunLoops(*rig.module, {13.12_fps, frc::Rotation2d{}}, 200);
+  EXPECT_EQ(rig.transmission->GetGear(), 1);
+  EXPECT_EQ(rig.transmission->GetFaultCount(), 0);
+  EXPECT_EQ(rig.transmission->GetShiftState(), ShiftState::kEngaged);
+  EXPECT_NEAR(units::feet_per_second_t{rig.module->GetState().speed}.value(),
+              13.12, 0.16);
+
+  // A gear that never engages: under drive, the motor runs away from the
+  // wheel and the encoders catch it.
+  auto failing = MakeDiscreteRig({}, discrete, policy());
+  RunLoops(*failing.module, {3.28_fps, frc::Rotation2d{}}, 100);
+  failing.discreteIO->SetFailToEngage(true);
+  RunLoops(*failing.module, {13.12_fps, frc::Rotation2d{}}, 30);
+  EXPECT_GE(failing.transmission->GetFaultCount(), 1);
+  EXPECT_EQ(failing.transmission->GetGear(), 0);
+}
+
 TEST(GaitModuleTest, RevMatchBringsMotorToNextGear) {
   auto rig = MakeDiscreteRig();
   RunLoops(*rig.module, {6.56_fps, frc::Rotation2d{}}, 100);

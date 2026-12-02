@@ -25,7 +25,9 @@ src/main/native/include/gaitlib/   public headers (what robot code includes), on
                   torque current), and the ModuleIO / GyroIO hardware interfaces
   transmission/   Transmission (the common interface every transmission implements),
                   CVTTransmission + CVTIO, DiscreteTransmission + DiscreteIO, FixedTransmission,
-                  ShiftInterlocks
+                  ShiftInterlocks, ShiftFeedback (actuator sensor or encoder estimate)
+  hardware/       WPILib-only implementations of the shifting IO: CVTIOServo and DiscreteIOServo
+                  (PWM servo with an optional analog or duty-cycle position sensor), ServoActuator
   control/shifting/   what outputs a ratio: ShiftObjective (what the ratio is for: speed vs
                   energy, picked by GaitMode), ShiftPolicy (how the ratio is computed) and its
                   implementations: RatioSearchPolicy and MPCPolicy (model-based, plan with
@@ -43,12 +45,13 @@ src/test/native/cpp/                GoogleTest unit tests, mirroring src/main/na
 src/test/phoenix6/cpp/              GoogleTest unit tests against simulated CTRE devices
 tools/drive-cycle/                  desktop analysis tool for the engineering report (not shipped)
 examples/gait-drive/                example robot program: either mechanism, sim or hardware, bench test
+examples/transmission-bench/        efficiency test bench: two Falcons, a load cell, either mechanism
 docs/                               guides (also rendered into the API reference)
 consumer/                           vendordep descriptor templates
 ```
 
 Packages are directories only: everything is in namespace `gaitlib` (simulation in `gaitlib::sim`,
-CTRE implementations in `gaitlib::phoenix6`), as WPILib does with `frc/kinematics/` and friends.
+servo IO in `gaitlib::hardware`, CTRE implementations in `gaitlib::phoenix6`), as WPILib does with `frc/kinematics/` and friends.
 
 Core GaitLib has no motor-controller vendor dependencies. Hardware is accessed through
 `gaitlib::ModuleIO`, `gaitlib::CVTIO`/`gaitlib::DiscreteIO`, and `gaitlib::GyroIO`, which the robot
@@ -57,7 +60,8 @@ particular hardware: anything model-based takes the motor, mass, and limits as r
 arguments. The drive motor can be commanded in
 volts or, where the hardware supports it, in torque current (FOC). For CTRE hardware, the optional
 `gaitlib-phoenix6` library implements `ModuleIO` (TalonFX + CANcoders, voltage or torque current)
-and `GyroIO` (Pigeon 2).
+and `GyroIO` (Pigeon 2). For a servo-actuated mechanism, `gaitlib::hardware` implements `CVTIO` and
+`DiscreteIO` on any PWM servo with WPILib alone.
 
 Wheel distance has to come from a sensor on the transmission output: with a variable ratio, motor
 rotations don't map to wheel distance. `ModuleIOInputs::wheelPosition` is wheel-side for this

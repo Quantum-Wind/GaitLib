@@ -81,10 +81,10 @@ jobs:
           name: api-docs
           path: build/docs/html/
 
-  # The example robot project must build (roboRIO + desktop) against this commit's GaitLib.
+  # The example robot projects must build (roboRIO + desktop) against this commit's GaitLib.
   example:
     needs: [validation]
-    name: Example robot project
+    name: Example robot projects
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -98,6 +98,9 @@ jobs:
           ./gradlew prepareExample
       - name: Build the example
         working-directory: examples/gait-drive
+        run: ./gradlew build
+      - name: Build the transmission bench
+        working-directory: examples/transmission-bench
         run: ./gradlew build
 
   # Windows (x86-64 + arm64) and macOS (universal, x86-64 + arm64 slices) build on native runners.

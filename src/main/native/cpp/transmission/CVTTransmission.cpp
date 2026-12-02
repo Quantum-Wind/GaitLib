@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -17,30 +18,62 @@ CVTTransmission::CVTTransmission(const CVTTransmissionConfig& config,
     : m_config{config},
       m_io{std::move(io)},
       m_ratio{config.maxRatio},
-      m_setpoint{config.maxRatio} {}
+      m_setpoint{config.maxRatio},
+      m_engagedSetpoint{config.maxRatio},
+      m_estimateFilter{config.ratioFilterTimeConstant} {}
 
 void CVTTransmission::Periodic(const TransmissionContext& context) {
   m_context = context;
   m_io->UpdateInputs(m_inputs);
 
+  // Kept running with or without the sensor, so it's settled when needed.
+  std::optional<double> filtered =
+      m_estimateFilter.Calculate(context.estimatedRatio, context.dt);
+
   if (!m_inputs.connected) {
-    m_ratio = ClampRatio(context.estimatedRatio.value_or(m_ratio));
+    m_ratio = ClampRatio(filtered.value_or(m_ratio));
     m_state = ShiftState::kFault;
+    m_withinTime = 0_s;
     if (m_actuatorController) {
       m_actuatorController->Reset();
       m_io->Stop();
     }
     return;
   }
-  m_ratio = ClampRatio(m_inputs.ratio);
-  m_state = std::abs(m_setpoint - m_ratio) > m_config.shiftingTolerance
-                ? ShiftState::kShifting
-                : ShiftState::kEngaged;
+  if (m_config.feedback == ShiftFeedback::kSensor) {
+    m_ratio = ClampRatio(m_inputs.ratio);
+  } else if (filtered) {
+    m_ratio = ClampRatio(*filtered);
+  }
+  UpdateState(context.dt);
   // Here rather than in RequestRatio() so the loop keeps running while an
   // interlock refuses new setpoints.
   if (m_actuatorController && m_actuatorLoopActive) {
     m_io->SetActuatorVoltage(
         m_actuatorController->Calculate(m_setpoint, m_ratio, context));
+  }
+}
+
+void CVTTransmission::UpdateState(units::second_t dt) {
+  double error = std::abs(m_setpoint - m_ratio);
+  bool setpointMoved =
+      std::abs(m_setpoint - m_engagedSetpoint) > m_config.shiftingTolerance;
+  if (m_state == ShiftState::kEngaged && !setpointMoved &&
+      error <= std::max(m_config.releaseTolerance, m_config.shiftingTolerance)) {
+    return;  // Still engaged: inside the release band, same setpoint.
+  }
+  if (error > m_config.shiftingTolerance) {
+    m_state = ShiftState::kShifting;
+    m_withinTime = 0_s;
+    return;
+  }
+  m_withinTime += dt;
+  // Loop periods accumulate floating-point error; don't let that cost a loop.
+  if (m_withinTime >= m_config.engageTime - 1e-9_s) {
+    m_state = ShiftState::kEngaged;
+    m_engagedSetpoint = m_setpoint;
+  } else {
+    m_state = ShiftState::kShifting;
   }
 }
 

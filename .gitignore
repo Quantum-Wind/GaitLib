@@ -73,11 +73,15 @@ Testing/
 .kotlin/
 !gradle/wrapper/gradle-wrapper.jar
 
-# Example robot project: vendordeps written by `./gradlew prepareExample`
-examples/gait-drive/vendordeps/GaitLib.json
-examples/gait-drive/vendordeps/GaitLibPhoenix6.json
+# Example robot projects: vendordeps written by `./gradlew prepareExample`
+examples/*/vendordeps/GaitLib.json
+examples/*/vendordeps/GaitLibPhoenix6.json
 
-# Example robot project: files written by `./gradlew simulateNative`
-examples/gait-drive/logs/
-examples/gait-drive/networktables.json
-examples/gait-drive/simgui*.json
+# Example robot projects: files written by `./gradlew simulateNative`
+examples/*/logs/
+examples/*/networktables.json
+examples/*/simgui*.json
+examples/transmission-bench/bench/
+
+# Pico firmware build directories
+examples/transmission-bench/pico/build*/

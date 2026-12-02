@@ -291,3 +291,129 @@ TEST(DiscreteTransmissionTest, SendablePublishesGearTelemetry) {
 
   nt::NetworkTableInstance::Destroy(inst);
 }
+
+namespace {
+DiscreteTransmissionConfig EstimateConfig() {
+  auto config = test::TestDiscreteConfig();
+  config.feedback = ShiftFeedback::kEncoderEstimate;
+  config.actuatorTravelTime = 60_ms;
+  config.verifyTime = 40_ms;
+  config.engagementTolerance = 0.05;
+  return config;
+}
+
+TransmissionContext Estimate(double ratio) {
+  TransmissionContext context;
+  context.estimatedRatio = ratio;
+  return context;
+}
+}  // namespace
+
+TEST(DiscreteTransmissionTest, EncoderEstimateCommandsInitialGearOnce) {
+  Rig rig{EstimateConfig()};
+  rig.io->next.engagedGear.reset();  // ignored with the estimate
+  rig.Loops(3);
+  EXPECT_EQ(rig.io->commanded, std::vector<int>{0});
+  EXPECT_EQ(rig.transmission->GetShiftState(), ShiftState::kEngaged);
+}
+
+TEST(DiscreteTransmissionTest, EncoderEstimateVerifiesUnderDrive) {
+  Rig rig{EstimateConfig()};
+  auto& shifter = *rig.transmission;
+  rig.Loops(1, Estimate(2.0));
+  rig.io->commanded.clear();
+
+  shifter.RequestRatio(1.0);
+  rig.Loops(2, Estimate(2.0));  // torque cut
+  EXPECT_EQ(rig.io->commanded, std::vector<int>{1});
+  EXPECT_EQ(shifter.GetDriveCommand().mode, DriveMode::kRevMatch);
+
+  // Rev-matched, so the estimate already reads the new gear: not trusted.
+  rig.Loops(2, Estimate(1.0));
+  EXPECT_EQ(shifter.GetDriveCommand().mode, DriveMode::kRevMatch);
+  rig.Loops(1, Estimate(1.0));  // 60 ms of travel: now verifying
+
+  auto verify = shifter.GetDriveCommand();
+  EXPECT_EQ(verify.mode, DriveMode::kTrack);
+  EXPECT_DOUBLE_EQ(verify.ratio, 1.0);
+  EXPECT_EQ(shifter.GetShiftState(), ShiftState::kShifting);
+  EXPECT_EQ(shifter.GetGear(), 0);
+
+  rig.Loops(1, Estimate(1.02));
+  EXPECT_EQ(shifter.GetShiftState(), ShiftState::kShifting);
+  rig.Loops(1, Estimate(1.02));  // 40 ms of drive: within 5%
+  EXPECT_EQ(shifter.GetShiftState(), ShiftState::kEngaged);
+  EXPECT_EQ(shifter.GetGear(), 1);
+  EXPECT_DOUBLE_EQ(shifter.GetDriveCommand().ratio, 1.0);
+}
+
+TEST(DiscreteTransmissionTest, EncoderEstimateFailsWhenMotorRunsAway) {
+  Rig rig{EstimateConfig()};
+  auto& shifter = *rig.transmission;
+  rig.Loops(1, Estimate(2.0));
+  shifter.RequestRatio(1.0);
+  rig.Loops(5, Estimate(1.0));  // torque cut + travel
+
+  // Not in gear: under drive the motor spins up past the wheel.
+  rig.Loops(2, Estimate(1.6));
+  EXPECT_EQ(shifter.GetFaultCount(), 1);
+  EXPECT_EQ(shifter.GetShiftState(), ShiftState::kFault);
+  EXPECT_EQ(shifter.GetTargetGear(), 0);
+  EXPECT_EQ(shifter.GetGear(), 0);
+  EXPECT_EQ(rig.io->commanded.back(), 0);
+}
+
+TEST(DiscreteTransmissionTest, EncoderEstimateAssumesEngagedWhenTooSlow) {
+  Rig rig{EstimateConfig()};
+  auto& shifter = *rig.transmission;
+  rig.Loops(1);
+  shifter.RequestRatio(1.0);
+  rig.Loops(7);  // torque cut, travel, verify: no estimate at all
+  EXPECT_EQ(shifter.GetShiftState(), ShiftState::kEngaged);
+  EXPECT_EQ(shifter.GetGear(), 1);
+}
+
+TEST(DiscreteTransmissionTest, EncoderEstimateDetectsLostGear) {
+  Rig rig{EstimateConfig()};
+  auto& shifter = *rig.transmission;
+  rig.Loops(1, Estimate(2.0));
+  rig.io->commanded.clear();
+
+  // A one-loop glitch is ignored, and so is losing the estimate.
+  rig.Loops(1, Estimate(1.5));
+  rig.Loops(1, Estimate(2.0));
+  rig.Loops(1, Estimate(1.5));
+  rig.Loops(1);
+  EXPECT_EQ(shifter.GetShiftState(), ShiftState::kEngaged);
+  EXPECT_TRUE(rig.io->commanded.empty());
+
+  // Disagreeing for 40 ms: out of gear, drive it back in.
+  rig.Loops(2, Estimate(1.5));
+  EXPECT_EQ(shifter.GetShiftState(), ShiftState::kNeutral);
+  EXPECT_EQ(rig.io->commanded, std::vector<int>{0});
+}
+
+TEST(DiscreteTransmissionTest, EncoderEstimateFilterRidesThroughNoise) {
+  auto config = EstimateConfig();
+  config.ratioFilterTimeConstant = 0.2_s;
+  Rig rig{config};
+  auto& shifter = *rig.transmission;
+  rig.Loops(1, Estimate(2.0));
+  rig.io->commanded.clear();
+
+  // Each swing outlasts verifyTime, which would read as a lost gear unfiltered.
+  for (int i = 0; i < 10; ++i) {
+    rig.Loops(2, Estimate(2.3));
+    rig.Loops(2, Estimate(1.7));
+  }
+  EXPECT_EQ(shifter.GetShiftState(), ShiftState::kEngaged);
+  EXPECT_TRUE(rig.io->commanded.empty());
+
+  // The filter restarts with the shift, so the new gear still verifies.
+  shifter.RequestRatio(1.0);
+  rig.Loops(2, Estimate(2.0));  // torque cut
+  rig.Loops(3, Estimate(1.0));  // travel
+  rig.Loops(2, Estimate(1.02));  // verify
+  EXPECT_EQ(shifter.GetShiftState(), ShiftState::kEngaged);
+  EXPECT_EQ(shifter.GetGear(), 1);
+}
