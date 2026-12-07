@@ -7,13 +7,12 @@
 
 #include <gtest/gtest.h>
 
+#include "TestUtil.h"
 #include "TractionReport.h"
 
 namespace {
 std::filesystem::path TempDirectory() {
-  auto directory = std::filesystem::temp_directory_path() / "traction-report-test";
-  std::filesystem::remove_all(directory);
-  return directory;
+  return bench::test::UniqueTempPath("traction-report-test");
 }
 }  // namespace
 

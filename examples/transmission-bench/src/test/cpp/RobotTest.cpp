@@ -3,7 +3,9 @@
 
 // End-to-end: the robot program against the simulated bench (BenchSim, which
 // has a known 90% efficiency). Phoenix's simulation runs on wall-clock time,
-// so these run in real time.
+// so these run in real time. How long anything takes then depends on the
+// machine (a cold first start, a parallel build), so each step waits for what
+// it needs with a generous deadline instead of sleeping a fixed time.
 
 #include <chrono>
 #include <cmath>
@@ -18,18 +20,46 @@
 #include <networktables/NetworkTableInstance.h>
 
 #include "Robot.h"
+#include "TestUtil.h"
 
 using namespace std::chrono_literals;
+using bench::test::WaitFor;
 using sd = frc::SmartDashboard;
 
 namespace {
+
+bool Near(const char* key, double expected, double tolerance) {
+  return std::abs(sd::GetNumber(key, expected + 2 * tolerance + 1) -
+                  expected) <= tolerance;
+}
+
+void Select(const std::string& chooser, const std::string& option) {
+  nt::NetworkTableInstance::GetDefault()
+      .GetEntry("/SmartDashboard/" + chooser + "/selected")
+      .SetString(option);
+}
 
 class RobotTest : public testing::Test {
  protected:
   void SetUp() override {
     frc::sim::DriverStationSim::ResetData();
+    // NetworkTables outlives each test: clear what the waits below look at,
+    // so a value left by the last test can't satisfy them.
+    sd::PutString("Bench/Setpoint/Drive Mode", "");
+    sd::PutBoolean("Bench/Load Cell/Connected", false);
+    sd::PutNumber("Bench/Live/Efficiency", 0.0);
+    sd::PutNumber("Bench/Live/Measured Ratio", 0.0);
+    sd::PutNumber("Bench/Sweep/Point", 0.0);
+    sd::PutString("Bench/Traction/Phase", "");
     m_thread = std::thread{[this] { m_robot.StartCompetition(); }};
-    std::this_thread::sleep_for(500ms);
+    // Running disabled, with the load cell streaming.
+    ASSERT_TRUE(WaitFor(
+        [] {
+          return sd::GetString("Bench/Setpoint/Drive Mode", "") == "Stopped" &&
+                 sd::GetBoolean("Bench/Load Cell/Connected", false);
+        },
+        15s))
+        << "the robot program didn't start";
   }
 
   void TearDown() override {
@@ -45,19 +75,42 @@ class RobotTest : public testing::Test {
     frc::sim::DriverStationSim::NotifyNewData();
   }
 
-  /** Tares the (unloaded) load cell while disabled. */
-  void Tare() {
-    sd::PutBoolean("Bench/Load Cell/Tare", true);
-    std::this_thread::sleep_for(200ms);
+  /** Disables and waits for the bench to stop (which ends any sweep). */
+  void Disable() {
+    SetEnabled(false);
+    EXPECT_TRUE(WaitFor(
+        [] {
+          return sd::GetString("Bench/Setpoint/Drive Mode", "") == "Stopped";
+        },
+        5s))
+        << "the bench didn't stop";
   }
 
-  void RunManual(double ratio, double rpm, double torque,
-                 std::chrono::milliseconds duration) {
+  /** Picks a chooser option and waits until the robot program has seen it. */
+  static void Choose(const std::string& chooser, const std::string& option) {
+    Select(chooser, option);
+    ASSERT_TRUE(WaitFor(
+        [&] {
+          return sd::GetString(chooser + "/active", "") == option;
+        },
+        5s))
+        << chooser << " never took " << option;
+  }
+
+  /** Tares the (unloaded) load cell while disabled. */
+  static void Tare() {
+    sd::PutBoolean("Bench/Load Cell/Tare", true);
+    // The robot clears the flag once it has tared.
+    ASSERT_TRUE(WaitFor(
+        [] { return !sd::GetBoolean("Bench/Load Cell/Tare", true); }, 5s))
+        << "the load cell wasn't tared";
+  }
+
+  void SetManual(double ratio, double rpm, double torque) {
     sd::PutNumber("Bench/Manual/Ratio", ratio);
     sd::PutNumber("Bench/Manual/Input Speed (rpm)", rpm);
     sd::PutNumber("Bench/Manual/Load Torque (ft-lb)", torque);
     SetEnabled(true);
-    std::this_thread::sleep_for(duration);
   }
 
   /** Prints what the bench measured, for the test log. */
@@ -67,16 +120,50 @@ class RobotTest : public testing::Test {
                 sd::GetNumber("Bench/Live/Measured Ratio", 0));
   }
 
+  /** Waits for the sweep to finish its first point. */
+  void WaitForFirstPoint(std::chrono::seconds timeout) {
+    EXPECT_TRUE(WaitFor(
+        [this] {
+          return m_robot.GetTrip() ||
+                 (m_robot.GetReport() != nullptr &&
+                  sd::GetNumber("Bench/Sweep/Point", 0) >= 1);
+        },
+        timeout))
+        << "no point finished";
+  }
+
+  /** The first two lines of the last sweep's CSV. */
+  void ExpectFirstRow(const char* prefix) {
+    ASSERT_NE(m_robot.GetReport(), nullptr);
+    std::ifstream csv{m_robot.GetReport()->GetPath()};
+    ASSERT_TRUE(csv.is_open());
+    std::string header;
+    std::string first;
+    std::getline(csv, header);
+    ASSERT_TRUE(std::getline(csv, first)) << "no point finished";
+    std::printf("%s\n%s\n%s", header.c_str(), first.c_str(),
+                m_robot.GetReport()->FormatTable().c_str());
+    EXPECT_EQ(first.rfind(prefix, 0), 0u) << first;
+  }
+
   Robot m_robot;
   std::thread m_thread;
 };
 
 TEST_F(RobotTest, CVTMeasuresSimulatedEfficiency) {
-  nt::NetworkTableInstance::GetDefault()
-      .GetEntry("/SmartDashboard/Bench/Mechanism/selected")
-      .SetString("CVT");
+  Choose("Bench/Mechanism", "CVT");
   Tare();
-  RunManual(1.5, 3000, 0.5, 10s);
+  SetManual(1.5, 3000, 0.5);
+  // Steady state: the speed and load held, and a live window measured there.
+  WaitFor(
+      [this] {
+        return m_robot.GetTrip() ||
+               (Near("Bench/Input Speed (rpm)", 3000, 100) &&
+                Near("Bench/Live/Measured Ratio", 1.5, 0.05) &&
+                Near("Bench/Live/Efficiency", 0.9, 0.03) &&
+                Near("Bench/Output Torque (ft-lb)", 0.5, 0.03));
+      },
+      30s);
   PrintLive("CVT");
 
   EXPECT_FALSE(m_robot.GetTrip()) << *m_robot.GetTrip();
@@ -88,13 +175,27 @@ TEST_F(RobotTest, CVTMeasuresSimulatedEfficiency) {
 }
 
 TEST_F(RobotTest, TwoSpeedShiftsAndMeasuresSimulatedEfficiency) {
-  nt::NetworkTableInstance::GetDefault()
-      .GetEntry("/SmartDashboard/Bench/Mechanism/selected")
-      .SetString("Two-speed");
+  Choose("Bench/Mechanism", "Two-speed");
   Tare();
-  // Gear 0 (1.6) to gear 1 (0.9) under way.
-  RunManual(1.6, 2000, 0.0, 2s);
-  RunManual(0.9, 2000, 0.5, 10s);
+  // Gear 0 (1.6) up to speed, then gear 1 (0.9) under way.
+  SetManual(1.6, 2000, 0.0);
+  EXPECT_TRUE(WaitFor(
+      [this] {
+        return m_robot.GetTrip() || Near("Bench/Input Speed (rpm)", 2000, 100);
+      },
+      10s))
+      << "never reached 2000 rpm in gear 0";
+  SetManual(0.9, 2000, 0.5);
+  WaitFor(
+      [this] {
+        return m_robot.GetTrip() ||
+               (m_robot.GetTransmission().GetShiftState() ==
+                    gaitlib::ShiftState::kEngaged &&
+                m_robot.GetTransmission().GetEffectiveRatio() == 0.9 &&
+                Near("Bench/Live/Measured Ratio", 0.9, 0.03) &&
+                Near("Bench/Live/Efficiency", 0.9, 0.03));
+      },
+      30s);
   PrintLive("Two-speed");
 
   EXPECT_FALSE(m_robot.GetTrip()) << *m_robot.GetTrip();
@@ -107,90 +208,70 @@ TEST_F(RobotTest, TwoSpeedShiftsAndMeasuresSimulatedEfficiency) {
 }
 
 TEST_F(RobotTest, SweepWritesMeasuredPoints) {
-  // NetworkTables outlives each test: pick the mechanism explicitly.
-  nt::NetworkTableInstance::GetDefault()
-      .GetEntry("/SmartDashboard/Bench/Mechanism/selected")
-      .SetString("CVT");
+  Choose("Bench/Mechanism", "CVT");
   Tare();
   frc::sim::DriverStationSim::SetTest(true);
   frc::sim::DriverStationSim::SetEnabled(true);
   frc::sim::DriverStationSim::NotifyNewData();
-  std::this_thread::sleep_for(20s);
-  SetEnabled(false);
-  std::this_thread::sleep_for(200ms);
+  WaitForFirstPoint(60s);
+  Disable();
 
-  ASSERT_NE(m_robot.GetReport(), nullptr);
   EXPECT_FALSE(m_robot.GetTrip()) << *m_robot.GetTrip();
-  std::ifstream csv{m_robot.GetReport()->GetPath()};
-  ASSERT_TRUE(csv.is_open());
-  std::string header;
-  std::string first;
-  std::getline(csv, header);
-  ASSERT_TRUE(std::getline(csv, first)) << "no point finished";
-  std::printf("%s\n%s\n%s", header.c_str(), first.c_str(),
-              m_robot.GetReport()->FormatTable().c_str());
   // CVT, point 0, measured.
-  EXPECT_EQ(first.rfind("CVT,0,true,", 0), 0u);
+  ExpectFirstRow("CVT,0,true,");
   EXPECT_EQ(m_robot.GetMechanism(), Mechanism::kCVT);
 }
 
 TEST_F(RobotTest, SingleRatioAutoRunsWithoutTheServo) {
-  nt::NetworkTableInstance::GetDefault()
-      .GetEntry("/SmartDashboard/Bench/Auto Routine/selected")
-      .SetString("Single-ratio sweep");
+  Choose("Bench/Auto Routine", "Single-ratio sweep");
   Tare();
   frc::sim::DriverStationSim::SetAutonomous(true);
   frc::sim::DriverStationSim::SetEnabled(true);
   frc::sim::DriverStationSim::NotifyNewData();
-  std::this_thread::sleep_for(12s);
-  SetEnabled(false);
-  std::this_thread::sleep_for(200ms);
+  WaitForFirstPoint(40s);
+  Disable();
 
   EXPECT_EQ(m_robot.GetMechanism(), Mechanism::kFixed);
   EXPECT_EQ(m_robot.GetTransmission().GetShiftState(),
             gaitlib::ShiftState::kEngaged);
-  ASSERT_NE(m_robot.GetReport(), nullptr);
   EXPECT_FALSE(m_robot.GetTrip()) << *m_robot.GetTrip();
-  std::ifstream csv{m_robot.GetReport()->GetPath()};
-  ASSERT_TRUE(csv.is_open());
-  std::string header;
-  std::string first;
-  std::getline(csv, header);
-  ASSERT_TRUE(std::getline(csv, first)) << "no point finished";
-  std::printf("%s\n%s\n%s", header.c_str(), first.c_str(),
-              m_robot.GetReport()->FormatTable().c_str());
-  EXPECT_EQ(first.rfind("single-ratio-sweep,0,true,", 0), 0u);
+  ExpectFirstRow("single-ratio-sweep,0,true,");
   EXPECT_NEAR(sd::GetNumber("Bench/Sweep/Last Measured Ratio", 0),
               bench::kFixedRatio, 0.03);
   EXPECT_NEAR(sd::GetNumber("Bench/Sweep/Last Efficiency", 0), 0.9, 0.03);
 
   // Autonomous on "Do nothing" starts no run. (The simulated shafts have no
   // friction, so they're still coasting from the sweep.)
+  ASSERT_NE(m_robot.GetReport(), nullptr);
   auto path = m_robot.GetReport()->GetPath();
-  nt::NetworkTableInstance::GetDefault()
-      .GetEntry("/SmartDashboard/Bench/Auto Routine/selected")
-      .SetString("Do nothing");
-  std::this_thread::sleep_for(200ms);  // the chooser reads it next loop
+  Choose("Bench/Auto Routine", "Do nothing");
   frc::sim::DriverStationSim::SetAutonomous(true);
   frc::sim::DriverStationSim::SetEnabled(true);
   frc::sim::DriverStationSim::NotifyNewData();
+  // Nothing to wait for: give a run time to start, if one wrongly would.
   std::this_thread::sleep_for(1s);
   ASSERT_NE(m_robot.GetReport(), nullptr);
   EXPECT_EQ(m_robot.GetReport()->GetPath(), path);
 }
 
 TEST_F(RobotTest, TractionLimitRampsOnTheChosenMechanism) {
-  auto table = nt::NetworkTableInstance::GetDefault();
-  table.GetEntry("/SmartDashboard/Bench/Mechanism/selected")
-      .SetString("Fixed-ratio");
-  table.GetEntry("/SmartDashboard/Bench/Auto Routine/selected")
-      .SetString("Traction limit");
+  Choose("Bench/Mechanism", "Fixed-ratio");
+  Choose("Bench/Auto Routine", "Traction limit");
   Tare();
   frc::sim::DriverStationSim::SetAutonomous(true);
   frc::sim::DriverStationSim::SetEnabled(true);
   frc::sim::DriverStationSim::NotifyNewData();
-  // Spin up, settle 1.5 s and measure the reference for 2 s: ramping by 6 s.
-  std::this_thread::sleep_for(6s);
+  // Spin up, settle 1.5 s and measure the reference for 2 s, then ramp.
+  EXPECT_TRUE(WaitFor(
+      [this] {
+        return m_robot.GetTrip() ||
+               (sd::GetString("Bench/Traction/Phase", "") == "Ramp" &&
+                sd::GetNumber("Bench/Setpoint/Load Torque (ft-lb)", 0) > 0.0 &&
+                sd::GetNumber(
+                    "Bench/Motors/Load/Torque Current Setpoint (A)", 0) < 0.0);
+      },
+      20s))
+      << "never started ramping the load";
 
   EXPECT_FALSE(m_robot.GetTrip()) << *m_robot.GetTrip();
   EXPECT_EQ(m_robot.GetMechanism(), Mechanism::kFixed);
@@ -204,8 +285,7 @@ TEST_F(RobotTest, TractionLimitRampsOnTheChosenMechanism) {
   ASSERT_NE(m_robot.GetTractionReport(), nullptr);
   EXPECT_TRUE(m_robot.GetTractionReport()->IsOpen());
 
-  SetEnabled(false);
-  std::this_thread::sleep_for(200ms);
+  Disable();
   EXPECT_EQ(sd::GetString("Bench/Setpoint/Drive Mode", ""), "Stopped");
 }
 

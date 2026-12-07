@@ -12,6 +12,12 @@ repositories {
     mavenLocal()
 }
 
+// GaitLib.json is gitignored: prepareExample writes it. Without it GradleRIO would build without
+// GaitLib and fail later on missing headers, so stop here with the fix instead.
+if (!file('vendordeps/GaitLib.json').exists()) {
+    throw new GradleException("vendordeps/GaitLib.json is missing. Run `./gradlew prepareExample` from the GaitLib repo root first.")
+}
+
 deploy {
     targets {
         roborio(getTargetTypeClass('RoboRIO')) {

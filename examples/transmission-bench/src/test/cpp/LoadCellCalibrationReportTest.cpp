@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LoadCellCalibrationReport.h"
+#include "TestUtil.h"
 
 namespace {
 std::vector<LoadCellCalibrationMeasurement> Linear() {
@@ -38,9 +39,8 @@ TEST(LoadCellCalibrationReportTest, FitsAndFormatsTheTableEntries) {
 }
 
 TEST(LoadCellCalibrationReportTest, WritesACsvRowPerPoint) {
-  auto directory = std::filesystem::temp_directory_path() /
-                   "gaitlib-bench-calibration-test";
-  std::filesystem::remove_all(directory);
+  auto directory =
+      bench::test::UniqueTempPath("gaitlib-bench-calibration-test");
   auto path = directory / "nested" / "calibration.csv";
 
   ASSERT_TRUE(LoadCellCalibrationReport{Linear()}.Write(path));
@@ -54,8 +54,8 @@ TEST(LoadCellCalibrationReportTest, WritesACsvRowPerPoint) {
 }
 
 TEST(LoadCellCalibrationReportTest, ReportsAFileItCantWrite) {
-  auto blocker = std::filesystem::temp_directory_path() /
-                 "gaitlib-bench-calibration-blocker";
+  auto blocker =
+      bench::test::UniqueTempPath("gaitlib-bench-calibration-blocker");
   std::ofstream{blocker} << "a file, not a directory";
   EXPECT_FALSE(LoadCellCalibrationReport{Linear()}.Write(blocker / "x.csv"));
   std::filesystem::remove(blocker);
