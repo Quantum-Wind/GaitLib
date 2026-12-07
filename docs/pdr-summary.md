@@ -1,8 +1,7 @@
-# PDR summary {#pdr_summary}
+# PDR summary
 
 What each part of GaitLib does and why it is built the way it is, for the preliminary design
-review. The other guides cover how to use each part: @ref getting_started, @ref transmissions,
-@ref shift_policies, @ref writing_io, @ref drive_control, @ref drive_cycle_analysis.
+review. The other guides cover how to use each part
 
 ## 1. Overview and requirements
 
