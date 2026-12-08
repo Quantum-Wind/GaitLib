@@ -1,0 +1,22 @@
+---
+title: Overview: simulation IO
+---
+classDiagram
+    class CVTIO
+    class DiscreteIO
+    class ModuleIO
+    namespace sim {
+        class CVTIOSim
+        class DiscreteIOSim
+        class ModuleIOSim
+        class SimGearbox
+    }
+    <<abstract>> CVTIO
+    <<interface>> DiscreteIO
+    <<abstract>> ModuleIO
+    ModuleIOSim --> "1" SimGearbox : gearbox
+    ModuleIO <|-- ModuleIOSim
+    CVTIOSim --> "1" SimGearbox : gearbox
+    CVTIO <|-- CVTIOSim
+    DiscreteIOSim --> "1" SimGearbox : gearbox
+    DiscreteIO <|.. DiscreteIOSim

@@ -1,0 +1,20 @@
+@startuml
+title Overview: shift policies
+hide empty members
+
+class "MPCPolicy" as MPCPolicy
+class "ManualPolicy" as ManualPolicy
+class "NeuralNetworkPolicy" as NeuralNetworkPolicy
+class "PowerBandPolicy" as PowerBandPolicy
+class "RatioSearchPolicy" as RatioSearchPolicy
+interface "ShiftPolicy" as ShiftPolicy
+class "SpeedThresholdPolicy" as SpeedThresholdPolicy
+
+ShiftPolicy <|.. PowerBandPolicy
+NeuralNetworkPolicy *-- "1" PowerBandPolicy : feedforward
+ShiftPolicy <|.. NeuralNetworkPolicy
+ShiftPolicy <|.. SpeedThresholdPolicy
+ShiftPolicy <|.. MPCPolicy
+ShiftPolicy <|.. RatioSearchPolicy
+ShiftPolicy <|.. ManualPolicy
+@enduml

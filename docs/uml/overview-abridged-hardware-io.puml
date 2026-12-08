@@ -1,0 +1,25 @@
+@startuml
+title Overview: hardware IO
+hide empty members
+
+abstract class "CVTIO" as CVTIO
+interface "DiscreteIO" as DiscreteIO
+interface "GyroIO" as GyroIO
+abstract class "ModuleIO" as ModuleIO
+package hardware {
+  class "CVTIOServo" as CVTIOServo
+  class "DiscreteIOServo" as DiscreteIOServo
+  class "ServoActuator" as ServoActuator
+}
+package phoenix6 {
+  class "GyroIOPigeon2" as GyroIOPigeon2
+  class "ModuleIOTalonFX" as ModuleIOTalonFX
+}
+
+CVTIOServo *-- "1" ServoActuator : servo
+CVTIO <|-- CVTIOServo
+DiscreteIOServo *-- "1" ServoActuator : servo
+DiscreteIO <|.. DiscreteIOServo
+GyroIO <|.. GyroIOPigeon2
+ModuleIO <|-- ModuleIOTalonFX
+@enduml

@@ -14,6 +14,10 @@ UML right:
   std::array<..., N>, 0..1 for the fields in OPTIONAL, 1 otherwise.
 - Namespaces under gaitlib become packages.
 
+It also writes docs/uml/overview-abridged-<view>.{puml,mmd}, one per entry in
+VIEWS: the same names-only diagram cut down to the listed classes and the
+relationships between them.
+
 Run from the repo root after clang-uml.
 """
 
@@ -30,6 +34,28 @@ OPTIONAL = {
     ("GaitModule", "policy"),
     ("GaitModule", "driveVelocityController"),
     ("CVTTransmission", "actuatorController"),
+}
+
+# Scoped cuts of the abridged overview: stem -> (title, class names). A view
+# keeps the relationships whose both ends it lists, so each lists the
+# interfaces its classes extend or hold. Every overview class must be in one.
+VIEWS = {
+    "drive": ("Overview: drive structure", {
+        "GaitDrive", "GaitModule", "ModuleIO", "GyroIO", "Transmission",
+        "ShiftPolicy", "DriveVelocityController", "LQIDriveVelocityController",
+        "EnergyMeter"}),
+    "transmissions": ("Overview: transmissions", {
+        "Transmission", "CVTTransmission", "DiscreteTransmission",
+        "FixedTransmission", "CVTIO", "DiscreteIO", "CVTActuatorController"}),
+    "shift-policies": ("Overview: shift policies", {
+        "ShiftPolicy", "PowerBandPolicy", "SpeedThresholdPolicy",
+        "RatioSearchPolicy", "MPCPolicy", "NeuralNetworkPolicy", "ManualPolicy"}),
+    "hardware-io": ("Overview: hardware IO", {
+        "ModuleIO", "GyroIO", "CVTIO", "DiscreteIO", "CVTIOServo",
+        "DiscreteIOServo", "ServoActuator", "ModuleIOTalonFX", "GyroIOPigeon2"}),
+    "sim-io": ("Overview: simulation IO", {
+        "ModuleIO", "CVTIO", "DiscreteIO", "ModuleIOSim", "CVTIOSim",
+        "DiscreteIOSim", "SimGearbox"}),
 }
 
 DECL = re.compile(r'^(class|abstract|enum|interface) "([^"]+)" as (C_\d+)$')
@@ -114,8 +140,29 @@ def main():
     for cid, cls in classes.items():
         packages.setdefault(split_name(cls["name"])[0], []).append(cid)
 
-    write_plantuml(classes, names, stereotype, packages, relations)
-    write_mermaid(names, stereotype, packages, relations)
+    write(TITLE, "overview-abridged", classes, names, stereotype, packages, relations)
+
+    known = set(names.values())
+    covered = set()
+    for stem, (title, keep) in VIEWS.items():
+        if missing := keep - known:
+            raise SystemExit(f"view {stem} lists unknown classes: {sorted(missing)}")
+        covered |= keep
+        view_packages = {}
+        for package, cids in packages.items():
+            if kept := [cid for cid in cids if names[cid] in keep]:
+                view_packages[package] = kept
+        view_stereotype = {cid: s for cid, s in stereotype.items() if names[cid] in keep}
+        view_relations = [r for r in relations if r[0] in keep and r[2] in keep]
+        write(title, f"overview-abridged-{stem}", classes, names, view_stereotype,
+              view_packages, view_relations)
+    if uncovered := known - covered:
+        raise SystemExit(f"classes in no view (add them to VIEWS): {sorted(uncovered)}")
+
+
+def write(title, stem, classes, names, stereotype, packages, relations):
+    write_plantuml(title, stem, classes, names, stereotype, packages, relations)
+    write_mermaid(title, stem, names, stereotype, packages, relations)
 
 
 PUML_ARROW = {"generalization": "<|--", "realization": "<|..",
@@ -129,8 +176,8 @@ def edge_text(source, kind, target, far, label, arrow_map):
     return f"{source} {arrow_map[kind]}{far_text} {target}{label_text}"
 
 
-def write_plantuml(classes, names, stereotype, packages, relations):
-    lines = ["@startuml", f"title {TITLE}", "hide empty members", ""]
+def write_plantuml(title, stem, classes, names, stereotype, packages, relations):
+    lines = ["@startuml", f"title {title}", "hide empty members", ""]
 
     def declare(cid, indent):
         kind = {"interface": "interface", "abstract": "abstract class"}.get(
@@ -149,11 +196,11 @@ def write_plantuml(classes, names, stereotype, packages, relations):
     lines.append("")
     lines += [edge_text(s, k, t, f, l, PUML_ARROW) for s, k, t, _, f, l in relations]
     lines.append("@enduml")
-    (UML / "overview-abridged.puml").write_text("\n".join(lines) + "\n")
+    (UML / f"{stem}.puml").write_text("\n".join(lines) + "\n")
 
 
-def write_mermaid(names, stereotype, packages, relations):
-    lines = ["---", f"title: {TITLE}", "---", "classDiagram"]
+def write_mermaid(title, stem, names, stereotype, packages, relations):
+    lines = ["---", f"title: {title}", "---", "classDiagram"]
     for package in sorted(packages):
         members = sorted(packages[package], key=names.get)
         if package:
@@ -165,7 +212,7 @@ def write_mermaid(names, stereotype, packages, relations):
     for cid, kind in sorted(stereotype.items(), key=lambda item: names[item[0]]):
         lines.append(f"    <<{kind}>> {names[cid]}")
     lines += ["    " + edge_text(s, k, t, f, l, MMD_ARROW) for s, k, t, _, f, l in relations]
-    (UML / "overview-abridged.mmd").write_text("\n".join(lines) + "\n")
+    (UML / f"{stem}.mmd").write_text("\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":

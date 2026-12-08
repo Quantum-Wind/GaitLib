@@ -1,0 +1,19 @@
+---
+title: Overview: shift policies
+---
+classDiagram
+    class MPCPolicy
+    class ManualPolicy
+    class NeuralNetworkPolicy
+    class PowerBandPolicy
+    class RatioSearchPolicy
+    class ShiftPolicy
+    class SpeedThresholdPolicy
+    <<interface>> ShiftPolicy
+    ShiftPolicy <|.. PowerBandPolicy
+    NeuralNetworkPolicy *-- "1" PowerBandPolicy : feedforward
+    ShiftPolicy <|.. NeuralNetworkPolicy
+    ShiftPolicy <|.. SpeedThresholdPolicy
+    ShiftPolicy <|.. MPCPolicy
+    ShiftPolicy <|.. RatioSearchPolicy
+    ShiftPolicy <|.. ManualPolicy

@@ -1,0 +1,24 @@
+@startuml
+title Overview: drive structure
+hide empty members
+
+interface "DriveVelocityController" as DriveVelocityController
+class "EnergyMeter" as EnergyMeter
+class "GaitDrive" as GaitDrive
+class "GaitModule" as GaitModule
+interface "GyroIO" as GyroIO
+class "LQIDriveVelocityController" as LQIDriveVelocityController
+abstract class "ModuleIO" as ModuleIO
+interface "ShiftPolicy" as ShiftPolicy
+abstract class "Transmission" as Transmission
+
+GaitModule *-- "1" ModuleIO : io
+GaitModule *-- "1" Transmission : transmission
+GaitModule *-- "0..1" ShiftPolicy : policy
+GaitModule *-- "0..1" DriveVelocityController : driveVelocityController
+GaitModule *-- "1" EnergyMeter : energy
+GaitDrive *-- "4" GaitModule : modules
+GaitDrive *-- "0..1" GyroIO : gyro
+GaitDrive *-- "1" ShiftPolicy : policy
+DriveVelocityController <|.. LQIDriveVelocityController
+@enduml

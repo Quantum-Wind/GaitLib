@@ -11,7 +11,7 @@ To regenerate after the code changes, from the repo root:
 ```bash
 ./gradlew rootCompileCommands
 clang-uml -g mermaid -g plantuml   # nix-shell -p clang-uml on NixOS
-python3 docs/uml/abridge.py         # names-only overview from docs/uml/overview.puml
+python3 docs/uml/abridge.py         # names-only overview and its scoped views
 python3 docs/uml/embed.py           # refreshes this page from docs/uml/*.mmd
 ```
 
@@ -22,6 +22,7 @@ only pure virtual methods and are realized (dashed arrow); `<<abstract>>` ones h
 behavior and are extended. Filled diamonds are ownership (composition, labeled with the field and
 its multiplicity); plain arrows are shared references. `docs/uml/overview.puml` is the same diagram
 with every member.
+The sections after it split this diagram into smaller scoped views with the same notation.
 
 ```mermaid
 classDiagram
@@ -103,6 +104,142 @@ classDiagram
     GyroIO <|.. GyroIOPigeon2
     ModuleIO <|-- ModuleIOTalonFX
     Transmission <|-- FixedTransmission
+```
+
+## Overview: drive structure
+
+What `GaitDrive` and each `GaitModule` own, and the interfaces they hold.
+
+```mermaid
+classDiagram
+    class DriveVelocityController
+    class EnergyMeter
+    class GaitDrive
+    class GaitModule
+    class GyroIO
+    class LQIDriveVelocityController
+    class ModuleIO
+    class ShiftPolicy
+    class Transmission
+    <<interface>> DriveVelocityController
+    <<interface>> GyroIO
+    <<abstract>> ModuleIO
+    <<interface>> ShiftPolicy
+    <<abstract>> Transmission
+    GaitModule *-- "1" ModuleIO : io
+    GaitModule *-- "1" Transmission : transmission
+    GaitModule *-- "0..1" ShiftPolicy : policy
+    GaitModule *-- "0..1" DriveVelocityController : driveVelocityController
+    GaitModule *-- "1" EnergyMeter : energy
+    GaitDrive *-- "4" GaitModule : modules
+    GaitDrive *-- "0..1" GyroIO : gyro
+    GaitDrive *-- "1" ShiftPolicy : policy
+    DriveVelocityController <|.. LQIDriveVelocityController
+```
+
+## Overview: transmissions
+
+The `Transmission` implementations and the IO and actuator interfaces they own.
+
+```mermaid
+classDiagram
+    class CVTActuatorController
+    class CVTIO
+    class CVTTransmission
+    class DiscreteIO
+    class DiscreteTransmission
+    class FixedTransmission
+    class Transmission
+    <<interface>> CVTActuatorController
+    <<abstract>> CVTIO
+    <<interface>> DiscreteIO
+    <<abstract>> Transmission
+    CVTTransmission *-- "1" CVTIO : io
+    CVTTransmission *-- "0..1" CVTActuatorController : actuatorController
+    Transmission <|-- CVTTransmission
+    DiscreteTransmission *-- "1" DiscreteIO : io
+    Transmission <|-- DiscreteTransmission
+    Transmission <|-- FixedTransmission
+```
+
+## Overview: shift policies
+
+The `ShiftPolicy` implementations.
+
+```mermaid
+classDiagram
+    class MPCPolicy
+    class ManualPolicy
+    class NeuralNetworkPolicy
+    class PowerBandPolicy
+    class RatioSearchPolicy
+    class ShiftPolicy
+    class SpeedThresholdPolicy
+    <<interface>> ShiftPolicy
+    ShiftPolicy <|.. PowerBandPolicy
+    NeuralNetworkPolicy *-- "1" PowerBandPolicy : feedforward
+    ShiftPolicy <|.. NeuralNetworkPolicy
+    ShiftPolicy <|.. SpeedThresholdPolicy
+    ShiftPolicy <|.. MPCPolicy
+    ShiftPolicy <|.. RatioSearchPolicy
+    ShiftPolicy <|.. ManualPolicy
+```
+
+## Overview: hardware IO
+
+The real-hardware IO implementations (`hardware`, `phoenix6`) and the interfaces they implement.
+
+```mermaid
+classDiagram
+    class CVTIO
+    class DiscreteIO
+    class GyroIO
+    class ModuleIO
+    namespace hardware {
+        class CVTIOServo
+        class DiscreteIOServo
+        class ServoActuator
+    }
+    namespace phoenix6 {
+        class GyroIOPigeon2
+        class ModuleIOTalonFX
+    }
+    <<abstract>> CVTIO
+    <<interface>> DiscreteIO
+    <<interface>> GyroIO
+    <<abstract>> ModuleIO
+    CVTIOServo *-- "1" ServoActuator : servo
+    CVTIO <|-- CVTIOServo
+    DiscreteIOServo *-- "1" ServoActuator : servo
+    DiscreteIO <|.. DiscreteIOServo
+    GyroIO <|.. GyroIOPigeon2
+    ModuleIO <|-- ModuleIOTalonFX
+```
+
+## Overview: simulation IO
+
+The simulated IO implementations (`sim`) and the interfaces they implement.
+
+```mermaid
+classDiagram
+    class CVTIO
+    class DiscreteIO
+    class ModuleIO
+    namespace sim {
+        class CVTIOSim
+        class DiscreteIOSim
+        class ModuleIOSim
+        class SimGearbox
+    }
+    <<abstract>> CVTIO
+    <<interface>> DiscreteIO
+    <<abstract>> ModuleIO
+    ModuleIOSim --> "1" SimGearbox : gearbox
+    ModuleIO <|-- ModuleIOSim
+    CVTIOSim --> "1" SimGearbox : gearbox
+    CVTIO <|-- CVTIOSim
+    DiscreteIOSim --> "1" SimGearbox : gearbox
+    DiscreteIO <|.. DiscreteIOSim
 ```
 
 ## Transmission interface and implementations

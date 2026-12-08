@@ -1,0 +1,19 @@
+@startuml
+title Overview: transmissions
+hide empty members
+
+interface "CVTActuatorController" as CVTActuatorController
+abstract class "CVTIO" as CVTIO
+class "CVTTransmission" as CVTTransmission
+interface "DiscreteIO" as DiscreteIO
+class "DiscreteTransmission" as DiscreteTransmission
+class "FixedTransmission" as FixedTransmission
+abstract class "Transmission" as Transmission
+
+CVTTransmission *-- "1" CVTIO : io
+CVTTransmission *-- "0..1" CVTActuatorController : actuatorController
+Transmission <|-- CVTTransmission
+DiscreteTransmission *-- "1" DiscreteIO : io
+Transmission <|-- DiscreteTransmission
+Transmission <|-- FixedTransmission
+@enduml

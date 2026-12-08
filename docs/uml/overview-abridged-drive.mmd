@@ -1,0 +1,27 @@
+---
+title: Overview: drive structure
+---
+classDiagram
+    class DriveVelocityController
+    class EnergyMeter
+    class GaitDrive
+    class GaitModule
+    class GyroIO
+    class LQIDriveVelocityController
+    class ModuleIO
+    class ShiftPolicy
+    class Transmission
+    <<interface>> DriveVelocityController
+    <<interface>> GyroIO
+    <<abstract>> ModuleIO
+    <<interface>> ShiftPolicy
+    <<abstract>> Transmission
+    GaitModule *-- "1" ModuleIO : io
+    GaitModule *-- "1" Transmission : transmission
+    GaitModule *-- "0..1" ShiftPolicy : policy
+    GaitModule *-- "0..1" DriveVelocityController : driveVelocityController
+    GaitModule *-- "1" EnergyMeter : energy
+    GaitDrive *-- "4" GaitModule : modules
+    GaitDrive *-- "0..1" GyroIO : gyro
+    GaitDrive *-- "1" ShiftPolicy : policy
+    DriveVelocityController <|.. LQIDriveVelocityController

@@ -1,0 +1,21 @@
+@startuml
+title Overview: simulation IO
+hide empty members
+
+abstract class "CVTIO" as CVTIO
+interface "DiscreteIO" as DiscreteIO
+abstract class "ModuleIO" as ModuleIO
+package sim {
+  class "CVTIOSim" as CVTIOSim
+  class "DiscreteIOSim" as DiscreteIOSim
+  class "ModuleIOSim" as ModuleIOSim
+  class "SimGearbox" as SimGearbox
+}
+
+ModuleIOSim --> "1" SimGearbox : gearbox
+ModuleIO <|-- ModuleIOSim
+CVTIOSim --> "1" SimGearbox : gearbox
+CVTIO <|-- CVTIOSim
+DiscreteIOSim --> "1" SimGearbox : gearbox
+DiscreteIO <|.. DiscreteIOSim
+@enduml

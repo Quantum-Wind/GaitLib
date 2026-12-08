@@ -1,0 +1,21 @@
+---
+title: Overview: transmissions
+---
+classDiagram
+    class CVTActuatorController
+    class CVTIO
+    class CVTTransmission
+    class DiscreteIO
+    class DiscreteTransmission
+    class FixedTransmission
+    class Transmission
+    <<interface>> CVTActuatorController
+    <<abstract>> CVTIO
+    <<interface>> DiscreteIO
+    <<abstract>> Transmission
+    CVTTransmission *-- "1" CVTIO : io
+    CVTTransmission *-- "0..1" CVTActuatorController : actuatorController
+    Transmission <|-- CVTTransmission
+    DiscreteTransmission *-- "1" DiscreteIO : io
+    Transmission <|-- DiscreteTransmission
+    Transmission <|-- FixedTransmission
