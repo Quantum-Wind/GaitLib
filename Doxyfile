@@ -7,6 +7,8 @@ OUTPUT_DIRECTORY       = build/docs
 INPUT                  = README.md docs src/main/native/include src/phoenix6/native/include
 FILE_PATTERNS          = *.h *.md
 RECURSIVE              = YES
+# GitHub renders this page's Mermaid; Doxygen would show it as code.
+EXCLUDE                = docs/uml.md
 USE_MDFILE_AS_MAINPAGE = README.md
 STRIP_FROM_PATH        = src/main/native/include src/phoenix6/native/include
 STRIP_FROM_INC_PATH    = src/main/native/include src/phoenix6/native/include

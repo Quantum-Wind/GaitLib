@@ -5,6 +5,8 @@
 
 #include <array>
 #include <optional>
+#include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -169,6 +171,15 @@ std::unique_ptr<GaitDrive> MakeDrive(Mechanism mechanism,
   config.maxModuleSpeed = ModuleGeometry().maxWheelSpeed;
   return std::make_unique<GaitDrive>(config, std::move(modules),
                                      std::move(gyro), std::move(policy));
+}
+
+PolicyOption FindPolicy(Mechanism mechanism, std::string_view name) {
+  for (auto& option : ShiftPolicies(mechanism)) {
+    if (option.name == name) {
+      return option;
+    }
+  }
+  throw std::out_of_range{"no shift policy named " + std::string{name}};
 }
 
 std::vector<PolicyOption> ShiftPolicies(Mechanism mechanism) {

@@ -16,7 +16,11 @@
 #include <frc/kinematics/ChassisSpeeds.h>
 #include <frc/smartdashboard/Field2d.h>
 #include <frc/smartdashboard/SendableChooser.h>
+#include <gaitlib/control/shifting/ShiftPolicy.h>
 #include <gaitlib/drive/GaitDrive.h>
+#include <networktables/BooleanTopic.h>
+#include <networktables/DoubleTopic.h>
+#include <networktables/IntegerTopic.h>
 #include <units/energy.h>
 #include <units/length.h>
 #include <units/time.h>
@@ -40,6 +44,10 @@
  * Each one's distance, time, and energy are published under its Auto/, and
  * a results table is printed when the last one finishes. It's meant for
  * simulation: on a real robot the speed test needs about 45 ft of floor.
+ * - MPC timing: commands nothing (every drivetrain stays in neutral) and only
+ *   runs the CVT's MPCPolicy once per loop on a scripted sprint, publishing
+ *   how long each call takes under /Gait/MPC Timing/. Run it on a roboRIO to
+ *   measure MPC on its processor; deploy builds release, which is what counts.
  *
  * Teleop drives every drivetrain with the same stick: left stick drives
  * (field-relative), right stick turns. A selects speed mode, B efficiency
@@ -56,13 +64,29 @@ class Robot : public frc::TimedRobot {
     const char* name;
     units::foot_t distance;
     gaitlib::GaitMode mode;
+    /** Only time MPC; command nothing. */
+    bool mpcTiming;
   };
 
   /** The tests on the "Auto Test" chooser; the first is the default. */
-  static constexpr std::array<AutoTest, 2> kAutoTests{{
-      {"Speed (40 ft)", 40_ft, gaitlib::GaitMode::kSpeed},
-      {"Efficiency (10 ft)", 10_ft, gaitlib::GaitMode::kEfficiency},
+  static constexpr std::array<AutoTest, 3> kAutoTests{{
+      {"Speed (40 ft)", 40_ft, gaitlib::GaitMode::kSpeed, false},
+      {"Efficiency (10 ft)", 10_ft, gaitlib::GaitMode::kEfficiency, false},
+      {"MPC timing (no motion)", 0_ft, gaitlib::GaitMode::kSpeed, true},
   }};
+
+  /** NetworkTables table the MPC timing test publishes to. */
+  static constexpr std::string_view kMPCTimingTable = "/Gait/MPC Timing";
+
+  /**
+   * Context for one MPC timing call, `time` into the test: a scripted sprint
+   * that repeats every 4 s (full speed commanded while the measured wheel
+   * speed ramps up, then zero while it ramps down), at `ratio`.
+   */
+  static gaitlib::ShiftContext MPCTimingContext(units::second_t time,
+                                                double ratio,
+                                                units::volt_t batteryVoltage,
+                                                units::second_t dt);
 
   /** One drivetrain: a transmission concept shifted by one policy. */
   struct Combo {
@@ -107,6 +131,7 @@ class Robot : public frc::TimedRobot {
   void DriveAll(const frc::ChassisSpeeds& speeds, bool fieldRelative);
   void SetGaitModeAll(gaitlib::GaitMode mode);
   void PrintAutoResults() const;
+  void MPCTimingPeriodic();
 
   std::vector<Combo> m_combos;
   frc::XboxController m_controller{0};
@@ -117,6 +142,21 @@ class Robot : public frc::TimedRobot {
   AutoTest m_autoTest = kAutoTests[0];
   frc::Timer m_autoTimer;
   bool m_autoResultsPrinted = false;
+
+  // MPC timing test.
+  std::unique_ptr<gaitlib::ShiftPolicy> m_mpc;
+  double m_mpcRatio = 1.0;
+  int m_mpcCalls = 0;
+  int m_mpcFailedSolves = 0;
+  units::second_t m_mpcTotalTime = 0_s;
+  units::second_t m_mpcWorstTime = 0_s;
+  nt::DoublePublisher m_mpcSolveTime;
+  nt::DoublePublisher m_mpcAverageTime;
+  nt::DoublePublisher m_mpcWorstTimePublisher;
+  nt::BooleanPublisher m_mpcSucceeded;
+  nt::IntegerPublisher m_mpcCallsPublisher;
+  nt::IntegerPublisher m_mpcFailedPublisher;
+  nt::DoublePublisher m_mpcRatioPublisher;
 
   // Bench test state.
   frc::Timer m_benchTimer;

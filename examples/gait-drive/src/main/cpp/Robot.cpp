@@ -4,6 +4,7 @@
 #include "Robot.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <string>
 #include <utility>
@@ -13,11 +14,16 @@
 #include <frc/DriverStation.h>
 #include <frc/MathUtil.h>
 #include <frc/RobotBase.h>
+#include <frc/RobotController.h>
 #include <frc/smartdashboard/SmartDashboard.h>
 #include <units/acceleration.h>
 #include <units/angular_velocity.h>
 #include <units/length.h>
+#include <gaitlib/control/shifting/MPCPolicy.h>
+#include <gaitlib/drive/Kinematics.h>
+#include <networktables/NetworkTableInstance.h>
 #include <units/math.h>
+#include <units/time.h>
 
 namespace {
 constexpr auto kMaxSpeed = 16.4_fps;
@@ -83,6 +89,16 @@ Robot::Robot() {
     }
   }
   frc::SmartDashboard::PutData("Auto Test", &m_autoTestChooser);
+
+  auto mpcTable = nt::NetworkTableInstance::GetDefault().GetTable(
+      std::string{kMPCTimingTable});
+  m_mpcSolveTime = mpcTable->GetDoubleTopic("Solve Time (ms)").Publish();
+  m_mpcAverageTime = mpcTable->GetDoubleTopic("Average (ms)").Publish();
+  m_mpcWorstTimePublisher = mpcTable->GetDoubleTopic("Worst (ms)").Publish();
+  m_mpcSucceeded = mpcTable->GetBooleanTopic("Solve Succeeded").Publish();
+  m_mpcCallsPublisher = mpcTable->GetIntegerTopic("Calls").Publish();
+  m_mpcFailedPublisher = mpcTable->GetIntegerTopic("Failed Solves").Publish();
+  m_mpcRatioPublisher = mpcTable->GetDoubleTopic("Ratio").Publish();
 }
 
 void Robot::RobotPeriodic() {
@@ -120,6 +136,17 @@ void Robot::DisabledInit() {
 void Robot::AutonomousInit() {
   m_autoTest = kAutoTests.at(m_autoTestChooser.GetSelected());
   m_autoResultsPrinted = false;
+  m_autoTimer.Restart();
+  if (m_autoTest.mpcTiming) {
+    // A fresh solver each run, set up as the CVT drivetrain uses it.
+    m_mpc = FindPolicy(Mechanism::kCVT, "MPC").make();
+    m_mpcRatio = CVTConfig().maxRatio;
+    m_mpcCalls = 0;
+    m_mpcFailedSolves = 0;
+    m_mpcTotalTime = 0_s;
+    m_mpcWorstTime = 0_s;
+    return;
+  }
   for (auto& combo : m_combos) {
     // A fresh policy each run, so runs repeat (the neural network learns).
     combo.drive->SetShiftPolicy(combo.policy.make());
@@ -134,6 +161,10 @@ void Robot::AutonomousInit() {
 }
 
 void Robot::AutonomousPeriodic() {
+  if (m_autoTest.mpcTiming) {
+    MPCTimingPeriodic();
+    return;
+  }
   // Full throttle, then brake to rest on the line. Time and energy are taken
   // once each drivetrain is stopped there, so braking counts.
   for (auto& combo : m_combos) {
@@ -171,6 +202,64 @@ void Robot::AutonomousPeriodic() {
     PrintAutoResults();
     m_autoResultsPrinted = true;
   }
+}
+
+gaitlib::ShiftContext Robot::MPCTimingContext(units::second_t time,
+                                              double ratio,
+                                              units::volt_t batteryVoltage,
+                                              units::second_t dt) {
+  constexpr auto kCycle = 4_s;
+  const auto topSpeed = ModuleGeometry().maxWheelSpeed;
+  double phase = units::math::fmod(time, kCycle) / kCycle;
+  bool accelerating = phase < 0.5;
+  units::feet_per_second_t measured =
+      topSpeed * (accelerating ? 2.0 * phase : 2.0 * (1.0 - phase));
+  gaitlib::ShiftContext context;
+  context.wheelSpeed = accelerating ? topSpeed : 0_fps;
+  context.currentRatio = ratio;
+  context.batteryVoltage = batteryVoltage;
+  context.dt = dt;
+  context.measuredWheelSpeed = measured;
+  context.motorVelocity =
+      gaitlib::WheelToMotorSpeed(measured, ratio, ModuleGeometry());
+  context.objective = gaitlib::GaitDriveConfig{}.speedObjective;
+  return context;
+}
+
+void Robot::MPCTimingPeriodic() {
+  // Nothing moves: every drivetrain is held in neutral.
+  for (auto& combo : m_combos) {
+    combo.commanded = {};
+    combo.drive->Stop();
+  }
+
+  auto context = MPCTimingContext(m_autoTimer.Get(), m_mpcRatio,
+                                  frc::RobotController::GetBatteryVoltage(),
+                                  GetPeriod());
+  auto start = std::chrono::steady_clock::now();
+  double ratio = m_mpc->Calculate(context);
+  units::second_t elapsed{std::chrono::duration<double>{
+      std::chrono::steady_clock::now() - start}
+                              .count()};
+  // Feed the ratio back, as an ideal actuator would, so the next solve
+  // starts from where this one went.
+  m_mpcRatio = std::clamp(ratio, CVTConfig().minRatio, CVTConfig().maxRatio);
+
+  const auto* mpc = dynamic_cast<const gaitlib::MPCPolicy*>(m_mpc.get());
+  bool succeeded = mpc == nullptr || mpc->GetLastSolveSucceeded();
+  ++m_mpcCalls;
+  m_mpcFailedSolves += succeeded ? 0 : 1;
+  m_mpcTotalTime += elapsed;
+  m_mpcWorstTime = units::math::max(m_mpcWorstTime, elapsed);
+
+  m_mpcSolveTime.Set(units::millisecond_t{elapsed}.value());
+  m_mpcAverageTime.Set(
+      units::millisecond_t{m_mpcTotalTime / m_mpcCalls}.value());
+  m_mpcWorstTimePublisher.Set(units::millisecond_t{m_mpcWorstTime}.value());
+  m_mpcSucceeded.Set(succeeded);
+  m_mpcCallsPublisher.Set(m_mpcCalls);
+  m_mpcFailedPublisher.Set(m_mpcFailedSolves);
+  m_mpcRatioPublisher.Set(m_mpcRatio);
 }
 
 void Robot::PrintAutoResults() const {

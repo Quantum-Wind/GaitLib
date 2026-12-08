@@ -1,0 +1,1111 @@
+{
+  "version": "26.0.2",
+  "satellites": [],
+  "hubs": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 1600,
+      "height": 1000,
+      "state": {
+        "sidebar": {
+          "width": 300,
+          "expanded": []
+        },
+        "tabs": {
+          "selected": 1,
+          "tabs": [
+            {
+              "type": 0,
+              "title": "",
+              "controller": null,
+              "controllerUUID": "docs0000000000000000000000000000",
+              "renderer": "",
+              "controlsHeight": 0
+            },
+            {
+              "type": 2,
+              "title": "Sprint race",
+              "controller": {
+                "sources": [
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Sprint/MK5n R3 (baseline)/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#858584"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Sprint/Gait fixed 0.75/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#4d4d4d"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, power band/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#2b66a2"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, search (speed)/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#e48b32"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, search (effic.)/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#f2bd8c"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, neural network/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#80588e"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, MPC (speed)/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#00a888"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, MPC (effic.)/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#7fd6c2"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Sprint/Gait 2-speed, power band/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#af2437"
+                    }
+                  }
+                ],
+                "field": "FRC:2026 Field",
+                "orientation": 0,
+                "size": "small"
+              },
+              "controllerUUID": "782fcc9bd787266cd6734ca63176965b",
+              "renderer": null,
+              "controlsHeight": 200
+            },
+            {
+              "type": 1,
+              "title": "Sprint · speed",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/MK5n R3 (baseline)/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#858584",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait fixed 0.75/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#4d4d4d",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, power band/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#2b66a2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, search (speed)/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#e48b32",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, search (effic.)/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f2bd8c",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, neural network/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#80588e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, MPC (speed)/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00a888",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, MPC (effic.)/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#7fd6c2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait 2-speed, power band/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#af2437",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "5947873c835d09ccfd5463537303d9c9",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Sprint · ratio",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, power band/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#2b66a2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, search (speed)/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#e48b32",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, search (effic.)/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f2bd8c",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, neural network/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#80588e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, MPC (speed)/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00a888",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, MPC (effic.)/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#7fd6c2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait 2-speed, power band/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#af2437",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "ab820ace63b1e4769f2e69176130574c",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Sprint · energy",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/MK5n R3 (baseline)/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#858584",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait fixed 0.75/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#4d4d4d",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, power band/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#2b66a2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, search (speed)/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#e48b32",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, search (effic.)/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f2bd8c",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, neural network/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#80588e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, MPC (speed)/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00a888",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, MPC (effic.)/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#7fd6c2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait 2-speed, power band/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#af2437",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "184f2bc90b85320a89a7872977a8b368",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Sprint · current",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/MK5n R3 (baseline)/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#858584",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait fixed 0.75/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#4d4d4d",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, power band/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#2b66a2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, search (speed)/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#e48b32",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, search (effic.)/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f2bd8c",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, neural network/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#80588e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, MPC (speed)/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00a888",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait CVT, MPC (effic.)/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#7fd6c2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Sprint/Gait 2-speed, power band/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#af2437",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "f8b1285248df098aa0596e87f7b17aa5",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 2,
+              "title": "Match race",
+              "controller": {
+                "sources": [
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Match/MK5n R3 (baseline)/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#858584"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Match/Gait fixed 0.75/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#4d4d4d"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Match/Gait CVT, power band/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#2b66a2"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Match/Gait CVT, search (speed)/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#e48b32"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Match/Gait CVT, search (effic.)/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#f2bd8c"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Match/Gait CVT, neural network/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#80588e"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Match/Gait CVT, MPC (speed)/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#00a888"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Match/Gait CVT, MPC (effic.)/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#7fd6c2"
+                    }
+                  },
+                  {
+                    "type": "robot",
+                    "logKey": "/DriveCycle/Match/Gait 2-speed, power band/Pose",
+                    "logType": "Pose2d",
+                    "visible": true,
+                    "options": {
+                      "bumpers": "#af2437"
+                    }
+                  }
+                ],
+                "field": "FRC:2026 Field",
+                "orientation": 0,
+                "size": "small"
+              },
+              "controllerUUID": "b323330c376498372363ecbc496b658f",
+              "renderer": null,
+              "controlsHeight": 200
+            },
+            {
+              "type": 1,
+              "title": "Match · speed",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/DriveCycle/Match/MK5n R3 (baseline)/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#c0c0c0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/MK5n R3 (baseline)/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#858584",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait fixed 0.75/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#4d4d4d",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, power band/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#2b66a2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, search (speed)/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#e48b32",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, search (effic.)/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f2bd8c",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, neural network/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#80588e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, MPC (speed)/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00a888",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, MPC (effic.)/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#7fd6c2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait 2-speed, power band/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#af2437",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "72cffce9a6a7d7089573b73d1219e59d",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Match · ratio",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, power band/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#2b66a2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, search (speed)/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#e48b32",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, search (effic.)/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f2bd8c",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, neural network/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#80588e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, MPC (speed)/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00a888",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, MPC (effic.)/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#7fd6c2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait 2-speed, power band/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#af2437",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "8c83d9cf5c256271dc6c69f942d8ea4f",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Match · energy",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/MK5n R3 (baseline)/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#858584",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait fixed 0.75/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#4d4d4d",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, power band/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#2b66a2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, search (speed)/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#e48b32",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, search (effic.)/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f2bd8c",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, neural network/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#80588e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, MPC (speed)/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00a888",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, MPC (effic.)/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#7fd6c2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait 2-speed, power band/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#af2437",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "0ee8b2969e0278e95379ad7d3071693d",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Match · current",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/MK5n R3 (baseline)/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#858584",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait fixed 0.75/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#4d4d4d",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, power band/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#2b66a2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, search (speed)/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#e48b32",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, search (effic.)/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f2bd8c",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, neural network/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#80588e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, MPC (speed)/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00a888",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait CVT, MPC (effic.)/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#7fd6c2",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/DriveCycle/Match/Gait 2-speed, power band/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#af2437",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "fe556a03a094f1e2f0f35e796decb6c5",
+              "renderer": null,
+              "controlsHeight": 250
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

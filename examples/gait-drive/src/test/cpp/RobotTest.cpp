@@ -137,6 +137,44 @@ TEST_F(RobotAutoTest, EfficiencyTestDrivesEveryCombination10Feet) {
   frc::sim::StepTiming(100_ms);
 }
 
+TEST_F(RobotAutoTest, MPCTimingPublishesSolveTimesAndMovesNothing) {
+  auto prefixes = Prefixes();
+  RunAuto(Robot::kAutoTests[2].name, 3_s);
+
+  const std::string table{Robot::kMPCTimingTable};
+  // About one call per 20 ms loop.
+  EXPECT_GT(Number(table + "/Calls"), 100.0);
+  EXPECT_GT(Number(table + "/Solve Time (ms)"), 0.0);
+  EXPECT_GE(Number(table + "/Worst (ms)"), Number(table + "/Average (ms)"));
+  EXPECT_GE(Number(table + "/Ratio"), CVTConfig().minRatio);
+  EXPECT_LE(Number(table + "/Ratio"), CVTConfig().maxRatio);
+
+  // Nothing was driven.
+  for (size_t lane = 0; lane < prefixes.size(); ++lane) {
+    SCOPED_TRACE(prefixes[lane]);
+    auto start = Robot::LaneStart(lane);
+    auto pose = Pose(prefixes[lane]);
+    EXPECT_LT(units::math::abs(pose.X() - start.X()), 0.1_ft);
+    EXPECT_NEAR(Number(prefixes[lane] + "/Speed (ft-s)"), 0.0, 0.01);
+  }
+  SetEnabled(false, true);
+  frc::sim::StepTiming(100_ms);
+}
+
+TEST(RobotMPCTimingTest, ContextScriptsASprint) {
+  auto top = ModuleGeometry().maxWheelSpeed;
+  auto rising = Robot::MPCTimingContext(1_s, 1.0, 12_V, 20_ms);
+  EXPECT_EQ(rising.wheelSpeed, top);
+  EXPECT_NEAR(units::feet_per_second_t{rising.measuredWheelSpeed}.value(),
+              units::feet_per_second_t{top / 2.0}.value(), 1e-9);
+  auto falling = Robot::MPCTimingContext(3_s, 1.0, 12_V, 20_ms);
+  EXPECT_EQ(falling.wheelSpeed, 0_fps);
+  EXPECT_NEAR(units::feet_per_second_t{falling.measuredWheelSpeed}.value(),
+              units::feet_per_second_t{top / 2.0}.value(), 1e-9);
+  auto repeated = Robot::MPCTimingContext(5_s, 1.0, 12_V, 20_ms);
+  EXPECT_EQ(repeated.measuredWheelSpeed, rising.measuredWheelSpeed);
+}
+
 TEST(RobotLanesTest, LanesFitAcrossTheField) {
   for (size_t lane = 1; lane < 12; ++lane) {
     units::foot_t spacing =

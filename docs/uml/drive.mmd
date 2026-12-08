@@ -1,0 +1,134 @@
+---
+title: Drive layers
+---
+classDiagram
+    class C_0001048500855546650542["ShiftPolicy"]
+    class C_0001048500855546650542 {
+        <<abstract>>
+        +~ShiftPolicy() [default,constexpr] void
+        +Calculate(const ShiftContext & context) double*
+    }
+    class C_0000330374115649321907["DriveVelocityController"]
+    class C_0000330374115649321907 {
+        <<abstract>>
+        +~DriveVelocityController() [default,constexpr] void
+        +Calculate(units::revolutions_per_minute_t setpoint, units::revolutions_per_minute_t measured, std::optional&lt;double&gt; ratio) DriveEffort*
+        +GetOutputType() [const] DriveOutput*
+        +Reset() void*
+    }
+    class C_0014343893830429439984["EnergyMeter"]
+    class C_0014343893830429439984 {
+        +GetEnergy() [const] units::energy::foot_pound_t
+        +GetPeakCurrent() [const] units::ampere_t
+        +GetPeakPower() [const] units::horsepower_t
+        +GetPower() [const] units::horsepower_t
+        +Reset() void
+        +Update(units::volt_t appliedVoltage, units::ampere_t current, units::second_t dt) void
+    }
+    class C_0007055908530547151002["ModuleIO"]
+    class C_0007055908530547151002 {
+        <<abstract>>
+        +~ModuleIO() [default,constexpr] void
+        +SetDriveCurrent(units::ampere_t current) void
+        +SetDriveMotorVelocity(units::revolutions_per_minute_t velocity) void*
+        +SetDriveNeutral() void*
+        +SetDriveVoltage(units::volt_t voltage) void*
+        +SetSteerAngle(const frc::Rotation2d & angle) void*
+        +Stop() void*
+        +SupportsDriveCurrent() [const] bool
+        +UpdateInputs(ModuleIOInputs & inputs) void*
+    }
+    class C_0011852140718747551270["Transmission"]
+    class C_0011852140718747551270 {
+        <<abstract>>
+        +~Transmission() [default,constexpr] void
+        +ClampRatio(double ratio) [const] double
+        +GetAvailableRatios() [const] std::vector&lt;double&gt;*
+        +GetDriveCommand() [const] DriveCommand*
+        +GetEffectiveRatio() [const] double*
+        +GetMaxRatio() [const] double*
+        +GetMinRatio() [const] double*
+        +GetRatioSetpoint() [const] double*
+        +GetShiftState() [const] ShiftState*
+        +InitSendable(wpi::SendableBuilder & builder) void
+        +Periodic(const TransmissionContext & context) void*
+        +RequestRatio(double ratio) void*
+        +Stop() void*
+    }
+    class C_0002698262088248295497["GaitModule"]
+    class C_0002698262088248295497 {
+        +GaitModule(const GaitModuleConfig & config, std::unique_ptr&lt;ModuleIO&gt; io, std::unique_ptr&lt;Transmission&gt; transmission, std::unique_ptr&lt;ShiftPolicy&gt; policy = nullptr) void
+        +GetConfig() [const] const GaitModuleConfig &
+        +GetEnergyMeter() EnergyMeter &
+        +GetEnergyMeter() [const] const EnergyMeter &
+        +GetEstimatedRatio() [const] std::optional&lt;double&gt;
+        +GetInputs() [const] const ModuleIOInputs &
+        +GetPosition() [const] frc::SwerveModulePosition
+        +GetRatio() [const] double
+        +GetRatioSetpoint() [const] double
+        +GetShiftObjective() [const] const ShiftObjective &
+        +GetState() [const] frc::SwerveModuleState
+        +GetTransmission() [const] const Transmission &
+        +GetTransmission() Transmission &
+        +InitSendable(wpi::SendableBuilder & builder) void
+        +Periodic() void
+        +SetBatteryVoltage(units::volt_t voltage) void
+        +SetDesiredState(frc::SwerveModuleState desiredState) void
+        +SetDesiredState(frc::SwerveModuleState desiredState, double ratio) void
+        +SetDriveVelocityController(std::unique_ptr&lt;DriveVelocityController&gt; controller) void
+        +SetShiftObjective(const ShiftObjective & objective) void
+        +Stop() void
+    }
+    class C_0013502678896896258321["GyroIO"]
+    class C_0013502678896896258321 {
+        <<abstract>>
+        +~GyroIO() [default,constexpr] void
+        +UpdateInputs(GyroIOInputs & inputs) void*
+    }
+    class C_0015882246675630018906["GaitMode"]
+    class C_0015882246675630018906 {
+        <<enumeration>>
+        kAuto
+        kSpeed
+        kEfficiency
+        kManual
+    }
+    class C_0007254125058809371275["GaitDrive"]
+    class C_0007254125058809371275 {
+        +GaitDrive(const GaitDriveConfig & config, std::array&lt;std::unique_ptr&lt;GaitModule&gt;,4&gt; modules, std::unique_ptr&lt;GyroIO&gt; gyro, std::unique_ptr&lt;ShiftPolicy&gt; policy) void
+        +AddVisionMeasurement(const frc::Pose2d & pose, units::second_t timestamp) void
+        +Drive(const frc::ChassisSpeeds & speeds, bool fieldRelative) void
+        +GetActiveMode() [const] GaitMode
+        +GetActiveObjective() [const] std::optional&lt;ShiftObjective&gt;
+        +GetBatteryVoltage() [const] units::volt_t
+        +GetChassisSpeeds() [const] frc::ChassisSpeeds
+        +GetDesiredModuleStates() [const] const wpi::array&lt;frc::SwerveModuleState,4&gt; &
+        +GetEnergy() [const] units::energy::foot_pound_t
+        +GetGaitMode() [const] GaitMode
+        +GetGyroInputs() [const] const GyroIOInputs &
+        +GetHeading() [const] frc::Rotation2d
+        +GetKinematics() [const] const frc::SwerveDriveKinematics&lt;4&gt; &
+        +GetModule(size_t index) GaitModule &
+        +GetPose() [const] frc::Pose2d
+        +GetShiftPolicy() ShiftPolicy &
+        +InitSendable(wpi::SendableBuilder & builder) void
+        +Periodic() void
+        +ResetPose(const frc::Pose2d & pose) void
+        +SetGaitMode(GaitMode mode) void
+        +SetManualRatio(double ratio) void
+        +SetModuleStates(wpi::array&lt;frc::SwerveModuleState,4&gt; states) void
+        +SetShiftPolicy(std::unique_ptr&lt;ShiftPolicy&gt; policy) void
+        +Stop() void
+    }
+    C_0002698262088248295497 o-- C_0007055908530547151002 : -m_io
+    C_0002698262088248295497 o-- C_0011852140718747551270 : -m_transmission
+    C_0002698262088248295497 o-- C_0001048500855546650542 : -m_policy
+    C_0002698262088248295497 o-- C_0000330374115649321907 : -m_driveVelocityController
+    C_0002698262088248295497 o-- C_0014343893830429439984 : -m_energy
+    C_0007254125058809371275 o-- C_0002698262088248295497 : -m_modules
+    C_0007254125058809371275 o-- C_0013502678896896258321 : -m_gyro
+    C_0007254125058809371275 o-- C_0001048500855546650542 : -m_policy
+    C_0007254125058809371275 o-- C_0015882246675630018906 : -m_mode
+
+%% Generated with clang-uml, version 0.6.2
+%% LLVM version clang version 21.1.8

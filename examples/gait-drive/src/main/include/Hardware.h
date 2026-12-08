@@ -54,3 +54,9 @@ std::vector<PolicyOption> ShiftPolicies(Mechanism mechanism);
  */
 std::unique_ptr<gaitlib::GaitDrive> MakeDrive(
     Mechanism mechanism, std::unique_ptr<gaitlib::ShiftPolicy> policy);
+
+/**
+ * The option named `name` from ShiftPolicies(mechanism).
+ * @throws std::out_of_range if there is none.
+ */
+PolicyOption FindPolicy(Mechanism mechanism, std::string_view name);

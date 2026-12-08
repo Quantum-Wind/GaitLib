@@ -7,7 +7,8 @@
 // baseline. Then runs each one through the same match-like drive profile
 // (sprint, cruise, stop, reverse, creep) and prints energy, speed tracking,
 // and how much the ratio moved. With an output directory, also writes one CSV
-// trace per run and cycle.
+// trace per run and cycle, and every run into DriveCycle.wpilog for
+// AdvantageScope (layout: tools/drive-cycle/advantagescope/DriveCycle.json).
 //
 //   ./gradlew installDriveCycleLinuxx86-64ReleaseExecutable
 //   build/install/driveCycle/linuxx86-64/release/DriveCycle [out-dir]
@@ -17,6 +18,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -24,11 +26,15 @@
 #include <fstream>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include <frc/geometry/Pose2d.h>
 #include <hal/HALBase.h>
+#include <wpi/DataLog.h>
+#include <wpi/DataLogWriter.h>
 
 #include "gaitlib/control/actuation/LQIDriveVelocityController.h"
 #include "gaitlib/control/shifting/MPCPolicy.h"
@@ -55,6 +61,11 @@ constexpr units::ampere_t kCurrentLimit = 80_A;
 constexpr units::revolutions_per_minute_t kMaxMotorSpeed = 6000_rpm;
 constexpr units::revolutions_per_minute_t kTargetMotorSpeed = 4774.6_rpm;
 constexpr int kMatchCycles = 3;
+
+// --- AdvantageScope race lanes: raced runs start side by side on the field ---
+constexpr units::foot_t kRaceStartX = 7_ft;
+constexpr units::foot_t kFirstLaneY = 1.5_ft;
+constexpr units::foot_t kLaneSpacing = 2.9_ft;
 
 GaitModuleConfig GaitGeometry() {
   GaitModuleConfig config;
@@ -102,6 +113,8 @@ class TimedPolicy : public ShiftPolicy {
 struct Run {
   std::string name;
   std::function<std::unique_ptr<GaitModule>(TimedPolicy*&)> build;
+  /** Give this run a lane on the AdvantageScope field. */
+  bool race = false;
 };
 
 std::unique_ptr<ShiftPolicy> Timed(std::unique_ptr<ShiftPolicy> policy,
@@ -198,38 +211,41 @@ std::vector<Run> Runs() {
   std::vector<Run> runs;
   runs.push_back({"MK5n R3 (baseline)", [](TimedPolicy*&) {
                     return FixedModule(sim::Mk5nR3Config(), 1.0);
-                  }});
+                  }, true});
   for (double ratio : RatioSearchPolicyConfig::RatioSweep(
            GaitCVT().minRatio, GaitCVT().maxRatio, 7)) {
     char name[64];
     std::snprintf(name, sizeof(name), "Gait fixed %.2f", ratio);
-    runs.push_back({name, [ratio](TimedPolicy*&) {
+    runs.push_back({name,
+                    [ratio](TimedPolicy*&) {
                       return FixedModule(GaitGeometry(), ratio);
-                    }});
+                    },
+                    std::abs(ratio - 0.75) < 1e-9});
   }
   runs.push_back({"Gait CVT, power band", [](TimedPolicy*& timer) {
                     return CVTModule(Timed(PowerBand(), timer));
-                  }});
+                  }, true});
   runs.push_back({"Gait CVT, search (speed)", [](TimedPolicy*& timer) {
                     return CVTModule(Timed(RatioSearch(), timer));
-                  }});
+                  }, true});
   runs.push_back({"Gait CVT, search (effic.)", [](TimedPolicy*& timer) {
                     return CVTModule(Timed(RatioSearch(), timer),
                                      ShiftObjective::Efficiency());
-                  }});
+                  }, true});
   runs.push_back({"Gait CVT, neural network", [](TimedPolicy*& timer) {
                     NeuralNetworkPolicyConfig config{GaitGeometry(),
                                                      kTargetMotorSpeed};
                     return CVTModule(Timed(
                         std::make_unique<NeuralNetworkPolicy>(config), timer));
-                  }});
+                  },
+                  true});
   runs.push_back({"Gait CVT, MPC (speed)", [](TimedPolicy*& timer) {
                     return CVTModule(Timed(MPC(), timer));
-                  }});
+                  }, true});
   runs.push_back({"Gait CVT, MPC (effic.)", [](TimedPolicy*& timer) {
                     return CVTModule(Timed(MPC(), timer),
                                      ShiftObjective::Efficiency());
-                  }});
+                  }, true});
   runs.push_back(
       {"Gait CVT, power band + LQI", [](TimedPolicy*& timer) {
          auto module = CVTModule(Timed(PowerBand(), timer));
@@ -251,7 +267,7 @@ std::vector<Run> Runs() {
                   }});
   runs.push_back({"Gait 2-speed, power band", [](TimedPolicy*& timer) {
                     return DiscreteModule(Timed(PowerBand(), timer));
-                  }});
+                  }, true});
   return runs;
 }
 
@@ -282,6 +298,62 @@ void WriteTrace(const std::filesystem::path& path,
   }
 }
 
+/** Where a raced run starts on the field. */
+frc::Pose2d LaneStart(int lane) {
+  return {kRaceStartX, kFirstLaneY + kLaneSpacing * lane, frc::Rotation2d{}};
+}
+
+/**
+ * Writes one run's trace under `prefix`, with the keys the example robot
+ * publishes, so the same AdvantageScope tabs read both. With a `start`, also
+ * logs a Pose that drives the trace's distance along +x from there.
+ */
+void LogTrace(wpi::log::DataLog& log, const std::string& prefix,
+              const std::vector<sim::DriveCycleSample>& trace,
+              std::optional<frc::Pose2d> start) {
+  wpi::log::DoubleLogEntry speed{log, prefix + "Speed (ft-s)"};
+  wpi::log::DoubleLogEntry commanded{log, prefix + "Commanded Speed (ft-s)"};
+  wpi::log::DoubleLogEntry ratio{log, prefix + "Ratio"};
+  wpi::log::DoubleLogEntry current{log, prefix + "Current (A)"};
+  wpi::log::DoubleLogEntry energy{log, prefix + "Energy (ft-lb)"};
+  wpi::log::DoubleLogEntry distance{log, prefix + "Distance (ft)"};
+  std::optional<wpi::log::StructLogEntry<frc::Pose2d>> pose;
+  if (start) {
+    pose.emplace(log, prefix + "Pose");
+  }
+  auto append = [&](units::second_t time, const sim::DriveCycleSample& s) {
+    // A timestamp of 0 means "now" to DataLog, so the start goes at 1 us.
+    int64_t t = std::max<int64_t>(
+        1, std::llround(units::microsecond_t{time}.value()));
+    speed.Append(s.speed.value(), t);
+    commanded.Append(s.commandedSpeed.value(), t);
+    ratio.Append(s.ratio, t);
+    current.Append(s.current.value(), t);
+    energy.Append(s.energy.value(), t);
+    distance.Append(s.distance.value(), t);
+    if (pose) {
+      pose->Append(
+          frc::Pose2d{start->X() + s.distance, start->Y(), frc::Rotation2d{}},
+          t);
+    }
+  };
+  if (!trace.empty()) {
+    // At rest at the start, so every robot appears in its lane at t = 0.
+    auto rest = trace.front();
+    rest.speed = 0_fps;
+    rest.distance = 0_ft;
+    rest.current = 0_A;
+    rest.energy = 0_ftlbf;
+    append(0_s, rest);
+  }
+  for (const auto& s : trace) {
+    append(s.time, s);
+    // DataLogWriter deadlocks if its buffers fill between flushes (WPILib
+    // 2026: Reserve() calls Flush() while holding the log's lock).
+    log.Flush();
+  }
+}
+
 std::string Timing(const TimedPolicy* timer) {
   char timing[32] = "-";
   if (timer != nullptr && timer->calls > 0) {
@@ -302,8 +374,17 @@ int main(int argc, char** argv) {
     cycle.distance = units::foot_t{std::atof(argv[2])};
   }
   cycle.recordTrace = !outDir.empty();
+  std::optional<wpi::log::DataLogWriter> log;
   if (!outDir.empty()) {
     std::filesystem::create_directories(outDir);
+    std::error_code error;
+    log.emplace((outDir / "DriveCycle.wpilog").string(), error);
+    if (error) {
+      std::fprintf(stderr, "can't write %s: %s\n",
+                   (outDir / "DriveCycle.wpilog").c_str(),
+                   error.message().c_str());
+      return 1;
+    }
   }
 
   std::printf("%.1f ft sprint, %.0f lb robot, %.0f A stator limit\n\n",
@@ -314,6 +395,7 @@ int main(int argc, char** argv) {
               "policy ms (avg/max)");
 
   units::second_t baseline = 0_s;
+  int lane = 0;
   for (const auto& run : Runs()) {
     TimedPolicy* timer = nullptr;
     auto module = run.build(timer);
@@ -331,7 +413,10 @@ int main(int argc, char** argv) {
         Timing(timer).c_str(), result.completed ? "" : "  (timed out)");
     if (!outDir.empty()) {
       WriteTrace(outDir / (Slug(run.name) + ".csv"), result.trace);
+      LogTrace(*log, "/DriveCycle/Sprint/" + run.name + "/", result.trace,
+               run.race ? std::optional{LaneStart(lane)} : std::nullopt);
     }
+    lane += run.race ? 1 : 0;
   }
 
   // Every configuration gets the same commands, at the Gait module's top speed.
@@ -348,6 +433,7 @@ int main(int argc, char** argv) {
               "ratio travel", "policy ms (avg/max)");
 
   units::energy::foot_pound_t baselineEnergy = 0_ftlbf;
+  lane = 0;
   for (const auto& run : Runs()) {
     TimedPolicy* timer = nullptr;
     auto module = run.build(timer);
@@ -365,7 +451,10 @@ int main(int argc, char** argv) {
         Timing(timer).c_str());
     if (!outDir.empty()) {
       WriteTrace(outDir / (Slug(run.name) + "-match.csv"), result.trace);
+      LogTrace(*log, "/DriveCycle/Match/" + run.name + "/", result.trace,
+               run.race ? std::optional{LaneStart(lane)} : std::nullopt);
     }
+    lane += run.race ? 1 : 0;
   }
   return 0;
 }

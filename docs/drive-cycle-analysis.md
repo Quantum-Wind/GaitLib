@@ -23,8 +23,23 @@ build/install/driveCycle/linuxx86-64/release/DriveCycle out/ 40
 It also runs the CVT with the LQI drive loop. The
 `policy ms` column is the measured compute time per loop (a release build gives meaningful
 numbers). It prints a table, and with an output directory it writes one CSV per run (time, distance, speed,
-ratio, current, energy) for the report's plots. Edit the parameters at the top of
+ratio, current, energy) for the report's plots, plus `DriveCycle.wpilog` with every run for
+AdvantageScope. Edit the parameters at the top of
 `tools/drive-cycle/main.cpp` (robot mass, current limit, Gait geometry, gear ratios) to match CAD.
+
+### Viewing runs in AdvantageScope
+
+Open `DriveCycle.wpilog` from the output directory (**File > Open Log**), then load the layout
+`tools/drive-cycle/advantagescope/DriveCycle.json` (**File > Import Layout**). Each run is logged
+under `/DriveCycle/Sprint/<run>/` and `/DriveCycle/Match/<run>/` with the same field names the
+example robot publishes (`Speed (ft-s)`, `Commanded Speed (ft-s)`, `Ratio`, `Current (A)`,
+`Energy (ft-lb)`, `Distance (ft)`). Both start at t = 0, so the sprint and match tabs share the
+timeline.
+
+The headline runs (the MK5n, the best fixed ratio, each CVT policy and the two-speed) also log a
+`Pose`, one lane each, so the **Sprint race** and **Match race** tabs show them side by side on
+the field. The module only drives straight, so each pose is the start of its lane plus the
+distance covered. Set `race` on a run in `Runs()` to give it a lane.
 
 ## Match cycle
 

@@ -1,0 +1,174 @@
+@startuml
+title Transmission interface and implementations
+enum "ShiftState" as C_0009421807783621436568
+enum C_0009421807783621436568 {
+kEngaged
+kShifting
+kNeutral
+kFault
+}
+class "TransmissionContext" as C_0014003702716085773731
+class C_0014003702716085773731 {
+__
++driveCurrent : units::ampere_t
++driveMotorVelocity : units::revolutions_per_minute_t
++dt : units::second_t
++estimatedRatio : std::optional<double>
++wheelVelocity : units::revolutions_per_minute_t
+}
+enum "DriveMode" as C_0004077349236543295699
+enum C_0004077349236543295699 {
+kTrack
+kRevMatch
+kNeutral
+}
+class "DriveCommand" as C_0015837996321441997272
+class C_0015837996321441997272 {
+__
++mode : DriveMode
++ratio : double
+}
+abstract "Transmission" as C_0011852140718747551270
+abstract C_0011852140718747551270 {
++~Transmission() constexpr = default : void
+..
++ClampRatio(double ratio) const : double
+{abstract} +GetAvailableRatios() const = 0 : std::vector<double>
+{abstract} +GetDriveCommand() const = 0 : DriveCommand
+{abstract} +GetEffectiveRatio() const = 0 : double
+{abstract} +GetMaxRatio() const = 0 : double
+{abstract} +GetMinRatio() const = 0 : double
+{abstract} +GetRatioSetpoint() const = 0 : double
+{abstract} +GetShiftState() const = 0 : ShiftState
++InitSendable(wpi::SendableBuilder & builder) : void
+{abstract} +Periodic(const TransmissionContext & context) = 0 : void
+{abstract} +RequestRatio(double ratio) = 0 : void
+{abstract} +Stop() = 0 : void
+__
+}
+abstract "CVTIO" as C_0012016228994989940722
+abstract C_0012016228994989940722 {
++~CVTIO() constexpr = default : void
+..
++SetActuatorVoltage(units::volt_t voltage) : void
+{abstract} +SetRatio(double ratio) = 0 : void
+{abstract} +Stop() = 0 : void
++SupportsActuatorVoltage() const : bool
+{abstract} +UpdateInputs(CVTIOInputs & inputs) = 0 : void
+__
+}
+class "CVTTransmission" as C_0006881622521738374881
+class C_0006881622521738374881 {
++CVTTransmission(const CVTTransmissionConfig & config, std::unique_ptr<CVTIO> io) : void
+..
++GetAvailableRatios() const : std::vector<double>
++GetConfig() const : const CVTTransmissionConfig &
++GetDriveCommand() const : DriveCommand
++GetEffectiveRatio() const : double
++GetInputs() const : const CVTIOInputs &
++GetMaxRatio() const : double
++GetMinRatio() const : double
++GetRatioSetpoint() const : double
++GetShiftState() const : ShiftState
++InitSendable(wpi::SendableBuilder & builder) : void
++Periodic(const TransmissionContext & context) : void
++RequestRatio(double ratio) : void
++SetActuatorController(std::unique_ptr<CVTActuatorController> controller) : void
++Stop() : void
+__
+}
+abstract "DiscreteIO" as C_0016706311312758869484
+abstract C_0016706311312758869484 {
++~DiscreteIO() constexpr = default : void
+..
+{abstract} +SetGear(int gear) = 0 : void
+{abstract} +Stop() = 0 : void
+{abstract} +UpdateInputs(DiscreteIOInputs & inputs) = 0 : void
+__
+}
+class "DiscreteTransmission" as C_0011117516447594686485
+class C_0011117516447594686485 {
++DiscreteTransmission(const DiscreteTransmissionConfig & config, std::unique_ptr<DiscreteIO> io) : void
+..
++GetAvailableRatios() const : std::vector<double>
++GetConfig() const : const DiscreteTransmissionConfig &
++GetDriveCommand() const : DriveCommand
++GetEffectiveRatio() const : double
++GetFaultCount() const : int
++GetGear() const : int
++GetInputs() const : const DiscreteIOInputs &
++GetMaxRatio() const : double
++GetMinRatio() const : double
++GetRatioSetpoint() const : double
++GetShiftState() const : ShiftState
++GetTargetGear() const : int
++InitSendable(wpi::SendableBuilder & builder) : void
++Periodic(const TransmissionContext & context) : void
++RequestRatio(double ratio) : void
++SelectGear(double ratio) const : int
++Stop() : void
+__
+}
+class "hardware::CVTIOServo" as C_0005617945646946178935
+class C_0005617945646946178935 {
++CVTIOServo(const CVTIOServoConfig & config) : void
+..
++PositionToRatio(double position) const : double
++RatioToPosition(double ratio) const : double
++SetRatio(double ratio) : void
++Stop() : void
++UpdateInputs(CVTIOInputs & inputs) : void
+__
+}
+class "hardware::DiscreteIOServo" as C_0013600807764210510607
+class C_0013600807764210510607 {
++DiscreteIOServo(const DiscreteIOServoConfig & config) : void
+..
++SetGear(int gear) : void
++Stop() : void
++UpdateInputs(DiscreteIOInputs & inputs) : void
+__
+}
+class "sim::CVTIOSim" as C_0005537634494594325382
+class C_0005537634494594325382 {
++CVTIOSim(const CVTTransmissionConfig & config, std::shared_ptr<SimGearbox> gearbox, const CVTIOSimConstants & constants = {}) : void
+..
++SetConnected(bool connected) : void
++SetRatio(double ratio) : void
++Stop() : void
++UpdateInputs(CVTIOInputs & inputs) : void
+__
+}
+class "sim::DiscreteIOSim" as C_0003206045368873116021
+class C_0003206045368873116021 {
++DiscreteIOSim(const DiscreteTransmissionConfig & config, std::shared_ptr<SimGearbox> gearbox, const DiscreteIOSimConstants & constants = {}) : void
+..
++SetConnected(bool connected) : void
++SetFailToEngage(bool fail) : void
++SetGear(int gear) : void
++Stop() : void
++UpdateInputs(DiscreteIOInputs & inputs) : void
+__
+}
+C_0015837996321441997272 o-- C_0004077349236543295699 : +mode
+C_0011852140718747551270 ..> C_0014003702716085773731
+C_0011852140718747551270 ..> C_0009421807783621436568
+C_0011852140718747551270 ..> C_0015837996321441997272
+C_0006881622521738374881 ..> C_0015837996321441997272
+C_0006881622521738374881 o-- C_0012016228994989940722 : -m_io
+C_0006881622521738374881 o-- C_0014003702716085773731 : -m_context
+C_0006881622521738374881 o-- C_0009421807783621436568 : -m_state
+C_0011852140718747551270 <|-- C_0006881622521738374881
+C_0011117516447594686485 ..> C_0009421807783621436568
+C_0011117516447594686485 ..> C_0015837996321441997272
+C_0011117516447594686485 o-- C_0016706311312758869484 : -m_io
+C_0011117516447594686485 o-- C_0014003702716085773731 : -m_context
+C_0011852140718747551270 <|-- C_0011117516447594686485
+C_0012016228994989940722 <|-- C_0005617945646946178935
+C_0016706311312758869484 <|-- C_0013600807764210510607
+C_0012016228994989940722 <|-- C_0005537634494594325382
+C_0016706311312758869484 <|-- C_0003206045368873116021
+
+'Generated with clang-uml, version 0.6.2
+'LLVM version clang version 21.1.8
+@enduml
