@@ -1,0 +1,76 @@
+@startuml
+title GaitLib overview (abridged)
+hide empty members
+
+interface "CVTActuatorController" as CVTActuatorController
+abstract class "CVTIO" as CVTIO
+class "CVTTransmission" as CVTTransmission
+interface "DiscreteIO" as DiscreteIO
+class "DiscreteTransmission" as DiscreteTransmission
+interface "DriveVelocityController" as DriveVelocityController
+class "EnergyMeter" as EnergyMeter
+class "FixedTransmission" as FixedTransmission
+class "GaitDrive" as GaitDrive
+class "GaitModule" as GaitModule
+interface "GyroIO" as GyroIO
+class "LQIDriveVelocityController" as LQIDriveVelocityController
+class "MPCPolicy" as MPCPolicy
+class "ManualPolicy" as ManualPolicy
+abstract class "ModuleIO" as ModuleIO
+class "NeuralNetworkPolicy" as NeuralNetworkPolicy
+class "PowerBandPolicy" as PowerBandPolicy
+class "RatioSearchPolicy" as RatioSearchPolicy
+interface "ShiftPolicy" as ShiftPolicy
+class "SpeedThresholdPolicy" as SpeedThresholdPolicy
+abstract class "Transmission" as Transmission
+package hardware {
+  class "CVTIOServo" as CVTIOServo
+  class "DiscreteIOServo" as DiscreteIOServo
+  class "ServoActuator" as ServoActuator
+}
+package phoenix6 {
+  class "GyroIOPigeon2" as GyroIOPigeon2
+  class "ModuleIOTalonFX" as ModuleIOTalonFX
+}
+package sim {
+  class "CVTIOSim" as CVTIOSim
+  class "DiscreteIOSim" as DiscreteIOSim
+  class "ModuleIOSim" as ModuleIOSim
+  class "SimGearbox" as SimGearbox
+}
+
+GaitModule *-- "1" ModuleIO : io
+GaitModule *-- "1" Transmission : transmission
+GaitModule *-- "0..1" ShiftPolicy : policy
+GaitModule *-- "0..1" DriveVelocityController : driveVelocityController
+GaitModule *-- "1" EnergyMeter : energy
+GaitDrive *-- "4" GaitModule : modules
+GaitDrive *-- "0..1" GyroIO : gyro
+GaitDrive *-- "1" ShiftPolicy : policy
+CVTTransmission *-- "1" CVTIO : io
+CVTTransmission *-- "0..1" CVTActuatorController : actuatorController
+Transmission <|-- CVTTransmission
+DiscreteTransmission *-- "1" DiscreteIO : io
+Transmission <|-- DiscreteTransmission
+ShiftPolicy <|.. PowerBandPolicy
+NeuralNetworkPolicy *-- "1" PowerBandPolicy : feedforward
+ShiftPolicy <|.. NeuralNetworkPolicy
+ShiftPolicy <|.. SpeedThresholdPolicy
+ShiftPolicy <|.. MPCPolicy
+ShiftPolicy <|.. RatioSearchPolicy
+ShiftPolicy <|.. ManualPolicy
+DriveVelocityController <|.. LQIDriveVelocityController
+CVTIOServo *-- "1" ServoActuator : servo
+CVTIO <|-- CVTIOServo
+DiscreteIOServo *-- "1" ServoActuator : servo
+DiscreteIO <|.. DiscreteIOServo
+ModuleIOSim --> "1" SimGearbox : gearbox
+ModuleIO <|-- ModuleIOSim
+CVTIOSim --> "1" SimGearbox : gearbox
+CVTIO <|-- CVTIOSim
+DiscreteIOSim --> "1" SimGearbox : gearbox
+DiscreteIO <|.. DiscreteIOSim
+GyroIO <|.. GyroIOPigeon2
+ModuleIO <|-- ModuleIOTalonFX
+Transmission <|-- FixedTransmission
+@enduml

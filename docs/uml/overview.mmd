@@ -1,0 +1,531 @@
+---
+title: GaitLib overview
+---
+classDiagram
+    class C_0001048500855546650542["ShiftPolicy"]
+    class C_0001048500855546650542 {
+        <<abstract>>
+        +~ShiftPolicy() [default,constexpr] void
+        +Calculate(const ShiftContext & context) double*
+    }
+    class C_0000330374115649321907["DriveVelocityController"]
+    class C_0000330374115649321907 {
+        <<abstract>>
+        +~DriveVelocityController() [default,constexpr] void
+        +Calculate(units::revolutions_per_minute_t setpoint, units::revolutions_per_minute_t measured, std::optional&lt;double&gt; ratio) DriveEffort*
+        +GetOutputType() [const] DriveOutput*
+        +Reset() void*
+    }
+    class C_0014343893830429439984["EnergyMeter"]
+    class C_0014343893830429439984 {
+        +GetEnergy() [const] units::energy::foot_pound_t
+        +GetPeakCurrent() [const] units::ampere_t
+        +GetPeakPower() [const] units::horsepower_t
+        +GetPower() [const] units::horsepower_t
+        +Reset() void
+        +Update(units::volt_t appliedVoltage, units::ampere_t current, units::second_t dt) void
+        -m_energy : units::energy::foot_pound_t
+        -m_peakCurrent : units::ampere_t
+        -m_peakPower : units::horsepower_t
+        -m_power : units::horsepower_t
+    }
+    class C_0007055908530547151002["ModuleIO"]
+    class C_0007055908530547151002 {
+        <<abstract>>
+        +~ModuleIO() [default,constexpr] void
+        +SetDriveCurrent(units::ampere_t current) void
+        +SetDriveMotorVelocity(units::revolutions_per_minute_t velocity) void*
+        +SetDriveNeutral() void*
+        +SetDriveVoltage(units::volt_t voltage) void*
+        +SetSteerAngle(const frc::Rotation2d & angle) void*
+        +Stop() void*
+        +SupportsDriveCurrent() [const] bool
+        +UpdateInputs(ModuleIOInputs & inputs) void*
+    }
+    class C_0011852140718747551270["Transmission"]
+    class C_0011852140718747551270 {
+        <<abstract>>
+        +~Transmission() [default,constexpr] void
+        +ClampRatio(double ratio) [const] double
+        +GetAvailableRatios() [const] std::vector&lt;double&gt;*
+        +GetDriveCommand() [const] DriveCommand*
+        +GetEffectiveRatio() [const] double*
+        +GetMaxRatio() [const] double*
+        +GetMinRatio() [const] double*
+        +GetRatioSetpoint() [const] double*
+        +GetShiftState() [const] ShiftState*
+        +InitSendable(wpi::SendableBuilder & builder) void
+        +Periodic(const TransmissionContext & context) void*
+        +RequestRatio(double ratio) void*
+        +Stop() void*
+    }
+    class C_0002698262088248295497["GaitModule"]
+    class C_0002698262088248295497 {
+        +GaitModule(const GaitModuleConfig & config, std::unique_ptr&lt;ModuleIO&gt; io, std::unique_ptr&lt;Transmission&gt; transmission, std::unique_ptr&lt;ShiftPolicy&gt; policy = nullptr) void
+        -Apply(const frc::SwerveModuleState & state, double ratio) void
+        +GetConfig() [const] const GaitModuleConfig &
+        +GetEnergyMeter() [const] const EnergyMeter &
+        +GetEnergyMeter() EnergyMeter &
+        +GetEstimatedRatio() [const] std::optional&lt;double&gt;
+        +GetInputs() [const] const ModuleIOInputs &
+        +GetPosition() [const] frc::SwerveModulePosition
+        +GetRatio() [const] double
+        +GetRatioSetpoint() [const] double
+        +GetShiftObjective() [const] const ShiftObjective &
+        +GetState() [const] frc::SwerveModuleState
+        +GetTransmission() [const] const Transmission &
+        +GetTransmission() Transmission &
+        +InitSendable(wpi::SendableBuilder & builder) void
+        +Periodic() void
+        -Prepare(frc::SwerveModuleState state) [const] frc::SwerveModuleState
+        +SetBatteryVoltage(units::volt_t voltage) void
+        +SetDesiredState(frc::SwerveModuleState desiredState) void
+        +SetDesiredState(frc::SwerveModuleState desiredState, double ratio) void
+        -SetDriveVelocity(units::revolutions_per_minute_t velocity, std::optional&lt;double&gt; ratio) void
+        +SetDriveVelocityController(std::unique_ptr&lt;DriveVelocityController&gt; controller) void
+        +SetShiftObjective(const ShiftObjective & objective) void
+        +Stop() void
+        -m_batteryVoltage : units::volt_t
+        -m_config : GaitModuleConfig
+        -m_driveVelocityController : std::unique_ptr&lt;DriveVelocityController&gt;
+        -m_energy : EnergyMeter
+        -m_estimatedRatio : std::optional&lt;double&gt;
+        -m_inputs : ModuleIOInputs
+        -m_io : std::unique_ptr&lt;ModuleIO&gt;
+        -m_objective : ShiftObjective
+        -m_policy : std::unique_ptr&lt;ShiftPolicy&gt;
+        -m_transmission : std::unique_ptr&lt;Transmission&gt;
+    }
+    class C_0013502678896896258321["GyroIO"]
+    class C_0013502678896896258321 {
+        <<abstract>>
+        +~GyroIO() [default,constexpr] void
+        +UpdateInputs(GyroIOInputs & inputs) void*
+    }
+    class C_0007254125058809371275["GaitDrive"]
+    class C_0007254125058809371275 {
+        +GaitDrive(const GaitDriveConfig & config, std::array&lt;std::unique_ptr&lt;GaitModule&gt;,4&gt; modules, std::unique_ptr&lt;GyroIO&gt; gyro, std::unique_ptr&lt;ShiftPolicy&gt; policy) void
+        +AddVisionMeasurement(const frc::Pose2d & pose, units::second_t timestamp) void
+        +Drive(const frc::ChassisSpeeds & speeds, bool fieldRelative) void
+        +GetActiveMode() [const] GaitMode
+        +GetActiveObjective() [const] std::optional&lt;ShiftObjective&gt;
+        +GetBatteryVoltage() [const] units::volt_t
+        +GetChassisSpeeds() [const] frc::ChassisSpeeds
+        +GetDesiredModuleStates() [const] const wpi::array&lt;frc::SwerveModuleState,4&gt; &
+        +GetEnergy() [const] units::energy::foot_pound_t
+        +GetGaitMode() [const] GaitMode
+        +GetGyroInputs() [const] const GyroIOInputs &
+        +GetHeading() [const] frc::Rotation2d
+        +GetKinematics() [const] const frc::SwerveDriveKinematics&lt;4&gt; &
+        +GetModule(size_t index) GaitModule &
+        -GetModulePositions() [const] wpi::array&lt;frc::SwerveModulePosition,4&gt;
+        -GetModuleStates() [const] wpi::array&lt;frc::SwerveModuleState,4&gt;
+        +GetPose() [const] frc::Pose2d
+        +GetShiftPolicy() ShiftPolicy &
+        +InitSendable(wpi::SendableBuilder & builder) void
+        +Periodic() void
+        +ResetPose(const frc::Pose2d & pose) void
+        +SetGaitMode(GaitMode mode) void
+        +SetManualRatio(double ratio) void
+        +SetModuleStates(wpi::array&lt;frc::SwerveModuleState,4&gt; states) void
+        +SetShiftPolicy(std::unique_ptr&lt;ShiftPolicy&gt; policy) void
+        +Stop() void
+        -m_batteryVoltage : units::volt_t
+        -m_config : GaitDriveConfig
+        -m_desiredStates : wpi::array&lt;frc::SwerveModuleState,4&gt;
+        -m_gyro : std::unique_ptr&lt;GyroIO&gt;
+        -m_gyroInputs : GyroIOInputs
+        -m_kinematicHeading : frc::Rotation2d
+        -m_kinematics : frc::SwerveDriveKinematics&lt;4&gt;
+        -m_lastPositions : wpi::array&lt;frc::SwerveModulePosition,4&gt;
+        -m_manualRatio : double
+        -m_mode : GaitMode
+        -m_modules : std::array&lt;std::unique_ptr&lt;GaitModule&gt;,4&gt;
+        -m_policy : std::unique_ptr&lt;ShiftPolicy&gt;
+        -m_poseEstimator : frc::SwerveDrivePoseEstimator&lt;4&gt;
+    }
+    class C_0015472739996704554922["CVTActuatorController"]
+    class C_0015472739996704554922 {
+        <<abstract>>
+        +~CVTActuatorController() [default,constexpr] void
+        +Calculate(double setpoint, double measured, const TransmissionContext & context) units::volt_t*
+        +Reset() void*
+    }
+    class C_0012016228994989940722["CVTIO"]
+    class C_0012016228994989940722 {
+        <<abstract>>
+        +~CVTIO() [default,constexpr] void
+        +SetActuatorVoltage(units::volt_t voltage) void
+        +SetRatio(double ratio) void*
+        +Stop() void*
+        +SupportsActuatorVoltage() [const] bool
+        +UpdateInputs(CVTIOInputs & inputs) void*
+    }
+    class C_0006881622521738374881["CVTTransmission"]
+    class C_0006881622521738374881 {
+        +CVTTransmission(const CVTTransmissionConfig & config, std::unique_ptr&lt;CVTIO&gt; io) void
+        +GetAvailableRatios() [const] std::vector&lt;double&gt;
+        +GetConfig() [const] const CVTTransmissionConfig &
+        +GetDriveCommand() [const] DriveCommand
+        +GetEffectiveRatio() [const] double
+        +GetInputs() [const] const CVTIOInputs &
+        +GetMaxRatio() [const] double
+        +GetMinRatio() [const] double
+        +GetRatioSetpoint() [const] double
+        +GetShiftState() [const] ShiftState
+        +InitSendable(wpi::SendableBuilder & builder) void
+        +Periodic(const TransmissionContext & context) void
+        +RequestRatio(double ratio) void
+        +SetActuatorController(std::unique_ptr&lt;CVTActuatorController&gt; controller) void
+        +Stop() void
+        -UpdateState(units::second_t dt) void
+        -m_actuatorController : std::unique_ptr&lt;CVTActuatorController&gt;
+        -m_actuatorLoopActive : bool
+        -m_config : CVTTransmissionConfig
+        -m_context : TransmissionContext
+        -m_engagedSetpoint : double
+        -m_estimateFilter : RatioEstimateFilter
+        -m_inputs : CVTIOInputs
+        -m_io : std::unique_ptr&lt;CVTIO&gt;
+        -m_ratio : double
+        -m_setpoint : double
+        -m_state : ShiftState
+        -m_withinTime : units::second_t
+    }
+    class C_0016706311312758869484["DiscreteIO"]
+    class C_0016706311312758869484 {
+        <<abstract>>
+        +~DiscreteIO() [default,constexpr] void
+        +SetGear(int gear) void*
+        +Stop() void*
+        +UpdateInputs(DiscreteIOInputs & inputs) void*
+    }
+    class C_0011117516447594686485["DiscreteTransmission"]
+    class C_0011117516447594686485 {
+        +DiscreteTransmission(const DiscreteTransmissionConfig & config, std::unique_ptr&lt;DiscreteIO&gt; io) void
+        -AdvanceEngaging() void
+        -BeginEngaging(int gear) void
+        -EstimateMatches(int gear) [const] std::optional&lt;bool&gt;
+        -FailShift() void
+        -FinishShift() void
+        +GetAvailableRatios() [const] std::vector&lt;double&gt;
+        +GetConfig() [const] const DiscreteTransmissionConfig &
+        +GetDriveCommand() [const] DriveCommand
+        +GetEffectiveRatio() [const] double
+        +GetFaultCount() [const] int
+        +GetGear() [const] int
+        +GetInputs() [const] const DiscreteIOInputs &
+        +GetMaxRatio() [const] double
+        +GetMinRatio() [const] double
+        +GetRatioSetpoint() [const] double
+        +GetShiftState() [const] ShiftState
+        +GetTargetGear() [const] int
+        +InitSendable(wpi::SendableBuilder & builder) void
+        -OutOfGear() bool
+        +Periodic(const TransmissionContext & context) void
+        +RequestRatio(double ratio) void
+        +SelectGear(double ratio) [const] int
+        +Stop() void
+        -m_config : DiscreteTransmissionConfig
+        -m_context : TransmissionContext
+        -m_estimate : std::optional&lt;double&gt;
+        -m_estimateFilter : RatioEstimateFilter
+        -m_faultCount : int
+        -m_gear : int
+        -m_initialGearCommanded : bool
+        -m_inputs : DiscreteIOInputs
+        -m_io : std::unique_ptr&lt;DiscreteIO&gt;
+        -m_lockout : units::second_t
+        -m_maxRatio : double
+        -m_minRatio : double
+        -m_mismatchTime : units::second_t
+        -m_phase : Phase
+        -m_phaseTime : units::second_t
+        -m_sinceShift : units::second_t
+        -m_target : int
+    }
+    class C_0001524359149416430667["PowerBandPolicy"]
+    class C_0001524359149416430667 {
+        +PowerBandPolicy(const GaitModuleConfig & module, units::revolutions_per_minute_t targetMotorSpeed) void
+        +Calculate(const ShiftContext & context) double
+        -m_module : GaitModuleConfig
+        -m_targetMotorSpeed : units::revolutions_per_minute_t
+    }
+    class C_0012192509740049652294["NeuralNetworkPolicy"]
+    class C_0012192509740049652294 {
+        +NeuralNetworkPolicy(const NeuralNetworkPolicyConfig & config) void
+        +Calculate(const ShiftContext & context) double
+        +Evaluate(double error, double errorChange) [const] double
+        -Forward(const std::array&lt;double,2&gt; & input) [const] Pass
+        +GetCorrection() [const] double
+        +GetTrainingSteps() [const] int
+        +Reset() void
+        -Train(const Pass & pass, double error) void
+        -m_config : NeuralNetworkPolicyConfig
+        -m_correction : double
+        -m_feedforward : PowerBandPolicy
+        -m_hiddenBiases : std::array&lt;double,3&gt;
+        -m_hiddenWeights : std::array&lt;std::array&lt;double,2&gt;,3&gt;
+        -m_lastError : double
+        -m_outputBias : double
+        -m_outputWeights : std::array&lt;double,3&gt;
+        -m_previous : std::optional&lt;Pass&gt;
+        -m_trainingSteps : int
+    }
+    class C_0002265015963417612779["SpeedThresholdPolicy"]
+    class C_0002265015963417612779 {
+        +SpeedThresholdPolicy(std::vector&lt;double&gt; ratios, std::vector&lt;units::feet_per_second_t&gt; shiftSpeeds, units::feet_per_second_t hysteresis = 0.98_fps) void
+        +Calculate(const ShiftContext & context) double
+        -m_hysteresis : units::feet_per_second_t
+        -m_index : size_t
+        -m_ratios : std::vector&lt;double&gt;
+        -m_shiftSpeeds : std::vector&lt;units::feet_per_second_t&gt;
+    }
+    class C_0018172010363647351770["MPCPolicy"]
+    class C_0018172010363647351770 {
+        +MPCPolicy(const MPCPolicyConfig & config) void
+        +Calculate(const ShiftContext & context) double
+        +GetLastSolveSucceeded() [const] bool
+        +GetLastSolveTime() [const] units::second_t
+        +GetPlan() [const] const std::vector&lt;double&gt; &
+        -m_config : MPCPolicyConfig
+        -m_lastCommand : std::optional&lt;double&gt;
+        -m_lastSolveTime : units::second_t
+        -m_lastSucceeded : bool
+        -m_plan : std::vector&lt;double&gt;
+    }
+    class C_0001914898064711282023["RatioSearchPolicy"]
+    class C_0001914898064711282023 {
+        +RatioSearchPolicy(const RatioSearchPolicyConfig & config) void
+        +Calculate(const ShiftContext & context) double
+        +Predict(double ratio, units::feet_per_second_t speed, units::feet_per_second_t target, units::volt_t available, units::second_t dt) [const] RatioPrediction
+        -m_config : RatioSearchPolicyConfig
+    }
+    class C_0007369747830745294624["ManualPolicy"]
+    class C_0007369747830745294624 {
+        +ManualPolicy(double ratio = 1.0) void
+        +Calculate(const ShiftContext & context) double
+        +GetRatio() [const] double
+        +SetRatio(double ratio) void
+        -m_ratio : double
+    }
+    class C_0000888682083199838985["LQIDriveVelocityController"]
+    class C_0000888682083199838985 {
+        +LQIDriveVelocityController(const LQIDriveVelocityControllerConfig & config) void
+        +Calculate(units::revolutions_per_minute_t setpoint, units::revolutions_per_minute_t measured, std::optional&lt;double&gt; ratio) DriveEffort
+        +ComputeGains(std::optional&lt;double&gt; ratio) [const] Eigen::RowVector2d
+        +GetGains() [const] const Eigen::RowVector2d &
+        +GetIntegral() [const] units::turn_t
+        +GetOutputType() [const] DriveOutput
+        -Limit() [const] double
+        -NeedsReschedule(std::optional&lt;double&gt; ratio) [const] bool
+        +Reset() void
+        -m_config : LQIDriveVelocityControllerConfig
+        -m_gains : Eigen::RowVector2d
+        -m_integral : units::turn_t
+        -m_scheduled : bool
+        -m_scheduledRatio : std::optional&lt;double&gt;
+    }
+    class C_0008189152006043338162["hardware::ServoActuator"]
+    class C_0008189152006043338162 {
+        +ServoActuator(const ServoConfig & config) void
+        +Disable() void
+        +GetCommandedPosition() [const] std::optional&lt;double&gt;
+        +GetMeasuredPosition() [const] std::optional&lt;double&gt;
+        +GetPosition() [const] std::optional&lt;double&gt;
+        +HasFeedback() [const] bool
+        +IsConnected() [const] bool
+        -Reading() [const] double
+        +SetPosition(double position) void
+        -m_analog : std::unique_ptr&lt;frc::AnalogInput&gt;
+        -m_commanded : std::optional&lt;double&gt;
+        -m_config : ServoConfig
+        -m_dutyCycle : std::unique_ptr&lt;frc::DutyCycleEncoder&gt;
+        -m_pwm : frc::PWM
+    }
+    class C_0005617945646946178935["hardware::CVTIOServo"]
+    class C_0005617945646946178935 {
+        +CVTIOServo(const CVTIOServoConfig & config) void
+        +PositionToRatio(double position) [const] double
+        +RatioToPosition(double ratio) [const] double
+        +SetRatio(double ratio) void
+        +Stop() void
+        +UpdateInputs(CVTIOInputs & inputs) void
+        -m_positions : std::vector&lt;double&gt;
+        -m_ratios : std::vector&lt;double&gt;
+        -m_servo : ServoActuator
+    }
+    class C_0013600807764210510607["hardware::DiscreteIOServo"]
+    class C_0013600807764210510607 {
+        +DiscreteIOServo(const DiscreteIOServoConfig & config) void
+        -GearAt(double position) [const] std::optional&lt;int&gt;
+        +SetGear(int gear) void
+        +Stop() void
+        +UpdateInputs(DiscreteIOInputs & inputs) void
+        -m_commandedGear : std::optional&lt;int&gt;
+        -m_gearPositions : std::vector&lt;double&gt;
+        -m_servo : ServoActuator
+        -m_tolerance : double
+    }
+    class C_0018170399863515852361["sim::SimGearbox"]
+    class C_0018170399863515852361 {
+        +engagedRatio : std::optional&lt;double&gt;
+    }
+    class C_0003108446840811640582["sim::ModuleIOSim"]
+    class C_0003108446840811640582 {
+        +ModuleIOSim(const GaitModuleConfig & config, std::shared_ptr&lt;const SimGearbox&gt; gearbox, const ModuleIOSimConstants & constants = &lbrace;&rbrace;) void
+        +SetDriveCurrent(units::ampere_t current) void
+        +SetDriveMotorVelocity(units::revolutions_per_minute_t velocity) void
+        +SetDriveNeutral() void
+        +SetDriveVoltage(units::volt_t voltage) void
+        +SetSteerAngle(const frc::Rotation2d & angle) void
+        +Stop() void
+        +SupportsDriveCurrent() [const] bool
+        +UpdateInputs(ModuleIOInputs & inputs) void
+        -m_config : GaitModuleConfig
+        -m_constants : ModuleIOSimConstants
+        -m_driveCurrent : units::ampere_t
+        -m_driveMotorVelocity : units::revolutions_per_minute_t
+        -m_driveOpenLoopCurrent : units::ampere_t
+        -m_driveOpenLoopVoltage : units::volt_t
+        -m_driveRequest : DriveRequest
+        -m_driveSetpoint : units::revolutions_per_minute_t
+        -m_driveVoltage : units::volt_t
+        -m_gearbox : std::shared_ptr&lt;const SimGearbox&gt;
+        -m_steerClosedLoop : bool
+        -m_steerController : frc::PIDController
+        -m_steerSetpoint : frc::Rotation2d
+        -m_steerSim : frc::sim::DCMotorSim
+        -m_steerVoltage : units::volt_t
+        -m_wasEngaged : bool
+        -m_wheelPosition : units::turn_t
+        -m_wheelVelocity : units::revolutions_per_minute_t
+    }
+    class C_0005537634494594325382["sim::CVTIOSim"]
+    class C_0005537634494594325382 {
+        +CVTIOSim(const CVTTransmissionConfig & config, std::shared_ptr&lt;SimGearbox&gt; gearbox, const CVTIOSimConstants & constants = &lbrace;&rbrace;) void
+        +SetConnected(bool connected) void
+        +SetRatio(double ratio) void
+        +Stop() void
+        +UpdateInputs(CVTIOInputs & inputs) void
+        -m_config : CVTTransmissionConfig
+        -m_connected : bool
+        -m_constants : CVTIOSimConstants
+        -m_gearbox : std::shared_ptr&lt;SimGearbox&gt;
+        -m_ratio : double
+        -m_setpoint : double
+    }
+    class C_0003206045368873116021["sim::DiscreteIOSim"]
+    class C_0003206045368873116021 {
+        +DiscreteIOSim(const DiscreteTransmissionConfig & config, std::shared_ptr&lt;SimGearbox&gt; gearbox, const DiscreteIOSimConstants & constants = &lbrace;&rbrace;) void
+        -Publish() void
+        +SetConnected(bool connected) void
+        +SetFailToEngage(bool fail) void
+        +SetGear(int gear) void
+        +Stop() void
+        +UpdateInputs(DiscreteIOInputs & inputs) void
+        -m_config : DiscreteTransmissionConfig
+        -m_connected : bool
+        -m_constants : DiscreteIOSimConstants
+        -m_engaged : std::optional&lt;int&gt;
+        -m_failToEngage : bool
+        -m_gearbox : std::shared_ptr&lt;SimGearbox&gt;
+        -m_shiftElapsed : units::second_t
+        -m_target : int
+    }
+    class C_0004885291934422477034["phoenix6::GyroIOPigeon2"]
+    class C_0004885291934422477034 {
+        +GyroIOPigeon2(int deviceId, ctre::phoenix6::CANBus canBus = = &lbrace;&rbrace;) void
+        +GetPigeon() ctre::phoenix6::hardware::Pigeon2 &
+        +UpdateInputs(GyroIOInputs & inputs) void
+        -m_pigeon : ctre::phoenix6::hardware::Pigeon2
+        -m_yaw : ctre::phoenix6::StatusSignal&lt;units::degree_t&gt; &
+        -m_yawVelocity : ctre::phoenix6::StatusSignal&lt;units::degrees_per_second_t&gt; &
+    }
+    class C_0001260179403714671541["phoenix6::ModuleIOTalonFX"]
+    class C_0001260179403714671541 {
+        +ModuleIOTalonFX(const ModuleIOTalonFXConfig & config) void
+        +GetDriveMotor() ctre::phoenix6::hardware::TalonFX &
+        +GetSteerEncoder() ctre::phoenix6::hardware::CANcoder &
+        +GetSteerMotor() ctre::phoenix6::hardware::TalonFX &
+        +GetWheelEncoder() ctre::phoenix6::hardware::CANcoder &
+        +SetDriveCurrent(units::ampere_t current) void
+        +SetDriveMotorVelocity(units::revolutions_per_minute_t velocity) void
+        +SetDriveNeutral() void
+        +SetDriveVoltage(units::volt_t voltage) void
+        +SetSteerAngle(const frc::Rotation2d & angle) void
+        +Stop() void
+        +SupportsDriveCurrent() [const] bool
+        +UpdateInputs(ModuleIOInputs & inputs) void
+        -m_coastRequest : ctre::phoenix6::controls::CoastOut
+        -m_config : ModuleIOTalonFXConfig
+        -m_currentRequest : ctre::phoenix6::controls::TorqueCurrentFOC
+        -m_drive : ctre::phoenix6::hardware::TalonFX
+        -m_driveCurrent : ctre::phoenix6::StatusSignal&lt;units::ampere_t&gt; &
+        -m_driveVelocity : ctre::phoenix6::StatusSignal&lt;units::turns_per_second_t&gt; &
+        -m_driveVoltage : ctre::phoenix6::StatusSignal&lt;units::volt_t&gt; &
+        -m_neutralRequest : ctre::phoenix6::controls::NeutralOut
+        -m_positionRequest : ctre::phoenix6::controls::PositionVoltage
+        -m_steer : ctre::phoenix6::hardware::TalonFX
+        -m_steerEncoder : ctre::phoenix6::hardware::CANcoder
+        -m_steerPosition : ctre::phoenix6::StatusSignal&lt;units::turn_t&gt; &
+        -m_steerVelocity : ctre::phoenix6::StatusSignal&lt;units::turns_per_second_t&gt; &
+        -m_velocityCurrentRequest : ctre::phoenix6::controls::VelocityTorqueCurrentFOC
+        -m_velocityRequest : ctre::phoenix6::controls::VelocityVoltage
+        -m_voltageRequest : ctre::phoenix6::controls::VoltageOut
+        -m_wheelEncoder : ctre::phoenix6::hardware::CANcoder
+        -m_wheelPosition : ctre::phoenix6::StatusSignal&lt;units::turn_t&gt; &
+        -m_wheelVelocity : ctre::phoenix6::StatusSignal&lt;units::turns_per_second_t&gt; &
+    }
+    class C_0018354557745835846703["FixedTransmission"]
+    class C_0018354557745835846703 {
+        +FixedTransmission(double ratio = 1.0) void
+        +GetAvailableRatios() [const] std::vector&lt;double&gt;
+        +GetDriveCommand() [const] DriveCommand
+        +GetEffectiveRatio() [const] double
+        +GetMaxRatio() [const] double
+        +GetMinRatio() [const] double
+        +GetRatioSetpoint() [const] double
+        +GetShiftState() [const] ShiftState
+        +Periodic(const TransmissionContext &) void
+        +RequestRatio(double) void
+        +Stop() void
+        -m_ratio : double
+    }
+    C_0002698262088248295497 o-- C_0007055908530547151002 : -m_io
+    C_0002698262088248295497 o-- C_0011852140718747551270 : -m_transmission
+    C_0002698262088248295497 o-- C_0001048500855546650542 : -m_policy
+    C_0002698262088248295497 o-- C_0000330374115649321907 : -m_driveVelocityController
+    C_0002698262088248295497 o-- C_0014343893830429439984 : -m_energy
+    C_0007254125058809371275 o-- C_0002698262088248295497 : -m_modules
+    C_0007254125058809371275 o-- C_0013502678896896258321 : -m_gyro
+    C_0007254125058809371275 o-- C_0001048500855546650542 : -m_policy
+    C_0006881622521738374881 o-- C_0012016228994989940722 : -m_io
+    C_0006881622521738374881 o-- C_0015472739996704554922 : -m_actuatorController
+    C_0011852140718747551270 <|-- C_0006881622521738374881 : 
+    C_0011117516447594686485 o-- C_0016706311312758869484 : -m_io
+    C_0011852140718747551270 <|-- C_0011117516447594686485 : 
+    C_0001048500855546650542 <|-- C_0001524359149416430667 : 
+    C_0012192509740049652294 o-- C_0001524359149416430667 : -m_feedforward
+    C_0001048500855546650542 <|-- C_0012192509740049652294 : 
+    C_0001048500855546650542 <|-- C_0002265015963417612779 : 
+    C_0001048500855546650542 <|-- C_0018172010363647351770 : 
+    C_0001048500855546650542 <|-- C_0001914898064711282023 : 
+    C_0001048500855546650542 <|-- C_0007369747830745294624 : 
+    C_0000330374115649321907 <|-- C_0000888682083199838985 : 
+    C_0005617945646946178935 o-- C_0008189152006043338162 : -m_servo
+    C_0012016228994989940722 <|-- C_0005617945646946178935 : 
+    C_0013600807764210510607 o-- C_0008189152006043338162 : -m_servo
+    C_0016706311312758869484 <|-- C_0013600807764210510607 : 
+    C_0003108446840811640582 --> C_0018170399863515852361 : -m_gearbox
+    C_0007055908530547151002 <|-- C_0003108446840811640582 : 
+    C_0005537634494594325382 --> C_0018170399863515852361 : -m_gearbox
+    C_0012016228994989940722 <|-- C_0005537634494594325382 : 
+    C_0003206045368873116021 --> C_0018170399863515852361 : -m_gearbox
+    C_0016706311312758869484 <|-- C_0003206045368873116021 : 
+    C_0013502678896896258321 <|-- C_0004885291934422477034 : 
+    C_0007055908530547151002 <|-- C_0001260179403714671541 : 
+    C_0011852140718747551270 <|-- C_0018354557745835846703 : 
+
+%% Generated with clang-uml, version 0.6.2
+%% LLVM version clang version 21.1.8

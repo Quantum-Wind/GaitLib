@@ -1,6 +1,8 @@
 # clang-uml: class diagrams generated from the code (https://github.com/bkryza/clang-uml).
 # Needs the root compile_commands.json (./gradlew rootCompileCommands), then from the repo root:
 #   clang-uml -g mermaid -g plantuml
+#   python3 docs/uml/abridge.py   # overview -> names-only overview-abridged.{puml,mmd}
+#   python3 docs/uml/embed.py     # refreshes docs/uml.md
 # Output goes to docs/uml/. GitHub renders the Mermaid in docs/uml.md; paste any .mmd into
 # https://mermaid.live or any .puml into https://www.plantuml.com/plantuml to edit or export it.
 compilation_database_dir: .
@@ -59,3 +61,32 @@ diagrams:
         - r: 'gaitlib::(GaitDrive|GaitModule|ModuleIO|GyroIO|Transmission|ShiftPolicy|DriveVelocityController|EnergyMeter|GaitMode)'
     exclude:
       access: [private]
+  overview:
+    type: class
+    title: GaitLib overview
+    glob:
+      - src/main/native/cpp/drive/*.cpp
+      - src/main/native/cpp/transmission/*.cpp
+      - src/main/native/cpp/control/**/*.cpp
+      - src/main/native/cpp/hardware/*.cpp
+      - src/main/native/cpp/sim/ModuleIOSim.cpp
+      - src/main/native/cpp/sim/CVTIOSim.cpp
+      - src/main/native/cpp/sim/DiscreteIOSim.cpp
+      - src/phoenix6/native/cpp/*.cpp
+      # FixedTransmission is header-only; the drive-cycle tool includes it.
+      - tools/drive-cycle/main.cpp
+    using_namespace: gaitlib
+    include:
+      paths:
+        - src/main/native/include
+        - src/phoenix6/native/include
+      elements:
+        - r: 'gaitlib::(GaitDrive|GaitModule|ModuleIO|GyroIO|EnergyMeter)'
+        - r: 'gaitlib::(Transmission|CVTTransmission|DiscreteTransmission|FixedTransmission|CVTIO|DiscreteIO)'
+        - r: 'gaitlib::(ShiftPolicy|PowerBandPolicy|SpeedThresholdPolicy|RatioSearchPolicy|MPCPolicy|NeuralNetworkPolicy|ManualPolicy)'
+        - r: 'gaitlib::(DriveVelocityController|LQIDriveVelocityController|CVTActuatorController)'
+        - r: 'gaitlib::hardware::(CVTIOServo|DiscreteIOServo|ServoActuator)'
+        - r: 'gaitlib::sim::(ModuleIOSim|CVTIOSim|DiscreteIOSim|SimGearbox)'
+        - r: 'gaitlib::phoenix6::(ModuleIOTalonFX|GyroIOPigeon2)'
+    exclude:
+      relationships: [dependency]

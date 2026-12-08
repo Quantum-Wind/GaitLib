@@ -11,7 +11,98 @@ To regenerate after the code changes, from the repo root:
 ```bash
 ./gradlew rootCompileCommands
 clang-uml -g mermaid -g plantuml   # nix-shell -p clang-uml on NixOS
+python3 docs/uml/abridge.py         # names-only overview from docs/uml/overview.puml
 python3 docs/uml/embed.py           # refreshes this page from docs/uml/*.mmd
+```
+
+## GaitLib overview (abridged)
+
+Every class and interface with its relationships, without members. `<<interface>>` classes have
+only pure virtual methods and are realized (dashed arrow); `<<abstract>>` ones have some default
+behavior and are extended. Filled diamonds are ownership (composition, labeled with the field and
+its multiplicity); plain arrows are shared references. `docs/uml/overview.puml` is the same diagram
+with every member.
+
+```mermaid
+classDiagram
+    class CVTActuatorController
+    class CVTIO
+    class CVTTransmission
+    class DiscreteIO
+    class DiscreteTransmission
+    class DriveVelocityController
+    class EnergyMeter
+    class FixedTransmission
+    class GaitDrive
+    class GaitModule
+    class GyroIO
+    class LQIDriveVelocityController
+    class MPCPolicy
+    class ManualPolicy
+    class ModuleIO
+    class NeuralNetworkPolicy
+    class PowerBandPolicy
+    class RatioSearchPolicy
+    class ShiftPolicy
+    class SpeedThresholdPolicy
+    class Transmission
+    namespace hardware {
+        class CVTIOServo
+        class DiscreteIOServo
+        class ServoActuator
+    }
+    namespace phoenix6 {
+        class GyroIOPigeon2
+        class ModuleIOTalonFX
+    }
+    namespace sim {
+        class CVTIOSim
+        class DiscreteIOSim
+        class ModuleIOSim
+        class SimGearbox
+    }
+    <<interface>> CVTActuatorController
+    <<abstract>> CVTIO
+    <<interface>> DiscreteIO
+    <<interface>> DriveVelocityController
+    <<interface>> GyroIO
+    <<abstract>> ModuleIO
+    <<interface>> ShiftPolicy
+    <<abstract>> Transmission
+    GaitModule *-- "1" ModuleIO : io
+    GaitModule *-- "1" Transmission : transmission
+    GaitModule *-- "0..1" ShiftPolicy : policy
+    GaitModule *-- "0..1" DriveVelocityController : driveVelocityController
+    GaitModule *-- "1" EnergyMeter : energy
+    GaitDrive *-- "4" GaitModule : modules
+    GaitDrive *-- "0..1" GyroIO : gyro
+    GaitDrive *-- "1" ShiftPolicy : policy
+    CVTTransmission *-- "1" CVTIO : io
+    CVTTransmission *-- "0..1" CVTActuatorController : actuatorController
+    Transmission <|-- CVTTransmission
+    DiscreteTransmission *-- "1" DiscreteIO : io
+    Transmission <|-- DiscreteTransmission
+    ShiftPolicy <|.. PowerBandPolicy
+    NeuralNetworkPolicy *-- "1" PowerBandPolicy : feedforward
+    ShiftPolicy <|.. NeuralNetworkPolicy
+    ShiftPolicy <|.. SpeedThresholdPolicy
+    ShiftPolicy <|.. MPCPolicy
+    ShiftPolicy <|.. RatioSearchPolicy
+    ShiftPolicy <|.. ManualPolicy
+    DriveVelocityController <|.. LQIDriveVelocityController
+    CVTIOServo *-- "1" ServoActuator : servo
+    CVTIO <|-- CVTIOServo
+    DiscreteIOServo *-- "1" ServoActuator : servo
+    DiscreteIO <|.. DiscreteIOServo
+    ModuleIOSim --> "1" SimGearbox : gearbox
+    ModuleIO <|-- ModuleIOSim
+    CVTIOSim --> "1" SimGearbox : gearbox
+    CVTIO <|-- CVTIOSim
+    DiscreteIOSim --> "1" SimGearbox : gearbox
+    DiscreteIO <|.. DiscreteIOSim
+    GyroIO <|.. GyroIOPigeon2
+    ModuleIO <|-- ModuleIOTalonFX
+    Transmission <|-- FixedTransmission
 ```
 
 ## Transmission interface and implementations
