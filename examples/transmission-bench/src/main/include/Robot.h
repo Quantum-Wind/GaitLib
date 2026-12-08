@@ -9,6 +9,7 @@
 
 #include <frc/TimedRobot.h>
 #include <frc/smartdashboard/SendableChooser.h>
+#include <gaitlib/hardware/ServoActuator.h>
 #include <gaitlib/transmission/Transmission.h>
 #include <units/time.h>
 #include <units/torque.h>
@@ -21,6 +22,7 @@
 #include "LoadCell.h"
 #include "LoadCellCalibrator.h"
 #include "LoadCellIOSim.h"
+#include "ShiftTestSequencer.h"
 #include "SweepReport.h"
 #include "SweepSequencer.h"
 #include "TractionReport.h"
@@ -36,14 +38,17 @@
  *   (Bench/Calibration/...).
  * - Teleop: run the operating point set on the dashboard (Bench/Manual/...),
  *   with a live efficiency reading.
- * - Test: sweep every combination of ratio, input speed, and load torque in
- *   BenchConstants, writing a CSV under <operating directory>/bench/ and
- *   printing a summary when done.
+ * - Test: the efficiency sweep, open-loop voltage points over the range each
+ *   ratio can reach (VoltageSweepGrid()), writing a CSV under
+ *   <operating directory>/bench/ and printing a summary when done.
  * - Autonomous: run the routine picked on Bench/Auto Routine (AutoRoutine):
  *   a spin-up check or a single-ratio sweep, both on the fixed-ratio
  *   mechanism, written and summarized like a sweep; or a traction-limit
  *   sweep on the chosen mechanism, which finds the load each ratio and speed
- *   slips at.
+ *   slips at; or the two-speed shift test, the input motor alone at a
+ *   dashboard voltage through one upshift and one downshift, open-loop
+ *   (Bench/Shift Test/...); or a servo routine, which
+ *   moves the servo to the middle or either end of its travel.
  *
  * The mechanism (CVT, two-speed or fixed ratio) is picked on the
  * Bench/Mechanism chooser and takes effect when teleop or test starts. Every enabled mode stops on a
@@ -88,7 +93,10 @@ class Robot : public frc::TimedRobot {
   void ApplyMechanismChoice();
   /** Reads every sensor and advances the transmission. Start of every loop. */
   void Sense();
-  /** Runs the bench at `setpoint` through the transmission's drive command. */
+  /**
+   * Runs the bench at `setpoint` through the transmission's drive command. A
+   * ratio of zero or less requests none, so the actuator isn't moved.
+   */
   void Run(const SweepSetpoint& setpoint);
   /** Neutral everything. */
   void StopBench();
@@ -109,6 +117,12 @@ class Robot : public frc::TimedRobot {
   void RunTraction();
   /** Prints the traction-limit summary, once. */
   void FinishTraction(std::string_view why);
+  /** Starts the two-speed shift test with the dashboard's settings. */
+  void StartShiftTest();
+  /** Advances the shift test one loop. */
+  void RunShiftTest();
+  /** Prints the shift test's results, once. */
+  void FinishShiftTest(std::string_view why);
   /** Starts, advances or cancels the calibration routine from the dashboard. */
   void UpdateCalibration();
   /** Saves, publishes and applies a finished calibration. */
@@ -124,7 +138,7 @@ class Robot : public frc::TimedRobot {
   std::unique_ptr<gaitlib::Transmission> m_transmission;
   std::unique_ptr<BenchSim> m_sim;
   BenchSafety m_safety{{bench::kMaxShaftSpeed, bench::kStallFraction,
-                        bench::kStallTime}};
+                        bench::kStallTime, bench::kMaxMotorTemperature}};
   frc::SendableChooser<Mechanism> m_mechanismChooser;
   frc::SendableChooser<AutoRoutine> m_autoChooser;
 
@@ -138,6 +152,11 @@ class Robot : public frc::TimedRobot {
 
   // Test.
   std::optional<SweepSequencer> m_sweep;
+  /**
+   * The servo while a servo routine holds it. Owns the servo's PWM
+   * channel, so it's released before any transmission is built.
+   */
+  std::optional<gaitlib::hardware::ServoActuator> m_homeServo;
   std::optional<SweepReport> m_report;
   EfficiencyMeter m_pointMeter;
 
@@ -146,4 +165,7 @@ class Robot : public frc::TimedRobot {
   std::optional<TractionReport> m_tractionReport;
   /** Averages over the time the current point has been slipping. */
   EfficiencyMeter m_slipMeter;
+  // Autonomous two-speed shift test.
+  std::optional<ShiftTestSequencer> m_shiftTest;
+  bool m_shiftTestReported = false;
 };

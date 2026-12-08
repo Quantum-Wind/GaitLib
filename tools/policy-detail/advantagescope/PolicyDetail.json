@@ -1,0 +1,2621 @@
+{
+  "version": "26.0.2",
+  "satellites": [],
+  "hubs": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 1600,
+      "height": 1000,
+      "state": {
+        "sidebar": {
+          "width": 300,
+          "expanded": [
+            "/PolicyDetail"
+          ]
+        },
+        "tabs": {
+          "selected": 1,
+          "tabs": [
+            {
+              "type": 0,
+              "title": "",
+              "controller": null,
+              "controllerUUID": "docs0000000000000000000000000000",
+              "renderer": "",
+              "controlsHeight": 0
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 ratio tracking",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Policy/Ratio Setpoint",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f2a600",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Policy/Shift State Index",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#78838e",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0.4,
+                  2.1
+                ],
+                "rightLockedRange": [
+                  -0.2,
+                  3.2
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "d2b20cf0b1e21f3462eae2829d941e30",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 policies, match ratio",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, match/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, match/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Match, model exact/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#6a4ce2",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, match/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0.4,
+                  2.1
+                ],
+                "rightLockedRange": [
+                  -25,
+                  25
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "5e9b62d9e87419e6a279ad35d308f7f2",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 policies, match speed",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, match/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, match/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, match/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Match, model exact/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#6a4ce2",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  -25,
+                  25
+                ],
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "f9939baad488f106c38c57572864127d",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 policies, sprint",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, sprint/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Sprint, model exact/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#6a4ce2",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#84b9f3",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, sprint/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f9b48f",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Sprint, model exact/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#b9acf2",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  25
+                ],
+                "rightLockedRange": [
+                  0.4,
+                  2.1
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "1e52929c33fa485a894d51ca8ba07fd5",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 search, sprint",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  25
+                ],
+                "rightLockedRange": [
+                  0.4,
+                  2.1
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "d99ece8f323711a730dd280e61b94031",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 search, candidate costs",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/0.50",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#cce3fd",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/0.60",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#b6d5f8",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/0.70",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#9dc8f7",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/0.80",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#84b9f3",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/0.90",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#6aabf1",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/1.00",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#519ced",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/1.10",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#338ced",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/1.20",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/1.30",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#2370cd",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/1.40",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#1b64be",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/1.50",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#1757ac",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/1.60",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#0f4a96",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/1.70",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#0e3d7e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/1.80",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#0b3368",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/1.90",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#082a56",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Cost/2.00",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#062044",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "214d645d28c4c0d0eae540f58b1eb188",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 search, chosen",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, efficiency, sprint/Search/Best Cost",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, efficiency, sprint/Search/Speed Cost",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, efficiency, sprint/Search/Energy Cost",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, efficiency, sprint/Search/Chosen Index",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": [
+                  0,
+                  15
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "dc07ab15de81b26cdcc209c83e4e6468",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 search, prediction",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Policy/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Policy/Measured Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Predicted Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Predicted Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#78838e",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  25
+                ],
+                "rightLockedRange": [
+                  0,
+                  90
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "bc5442a486e68afa1fcb43ae2a3512af",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 search, objective",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, efficiency, sprint/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, efficiency, sprint/Energy (ft-lb)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f2a600",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0.4,
+                  2.1
+                ],
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "526e23b52e8cb3db7c3386ff936a94dd",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 search, battery",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint, battery reads 10 V/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Search/Available Voltage (V)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint, battery reads 10 V/Search/Available Voltage (V)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#ee7fac",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0.4,
+                  2.1
+                ],
+                "rightLockedRange": [
+                  0,
+                  12
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "be64d36cc2830c272a24b9d75dae8472",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 search, match",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, match/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, match/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, efficiency, match/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, match/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, efficiency, match/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f2a600",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  -25,
+                  25
+                ],
+                "rightLockedRange": [
+                  0.4,
+                  2.1
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "7625eb2caa733b9411256d39a14ec7dc",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 threshold, ramp",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, ramp/Threshold/Speed Used (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, ramp/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, ramp/Threshold/Upshift Above (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#ec4647",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, ramp/Threshold/Downshift Below (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#008a17",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, ramp/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, ramp/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  25
+                ],
+                "rightLockedRange": [
+                  0.4,
+                  2.1
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "f5903be0c4c0de630c1cfbf0ad9f612e",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 threshold, sprint",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, sprint/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, sprint/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, sprint/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, sprint/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  25
+                ],
+                "rightLockedRange": [
+                  0.4,
+                  2.1
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "0099874c6fcae676cd45427a99768376",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 threshold, match",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, match/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, match/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, match/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, match/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  -25,
+                  25
+                ],
+                "rightLockedRange": [
+                  0.4,
+                  2.1
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "ed4380dea62db18868dc908966fdd087",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 NN, ratio breakdown",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Cruise, reduction off/Network/Power-Band Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#78838e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Cruise, reduction off/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Cruise, reduction off/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Cruise, reduction off/Network/Correction",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0.4,
+                  2.1
+                ],
+                "rightLockedRange": [
+                  -0.55,
+                  0.55
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "2bd5115a771b4df763cc686548feee86",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 NN, inputs and output",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Cruise, reduction off/Network/Error",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Cruise, reduction off/Network/Error Change",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Cruise, reduction off/Network/Output",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "b0a156fff2a00a4b27a99eaac1b25fcb",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 NN, motor speed",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Cruise, reduction off/Network/Motor Target (RPM)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Cruise, reduction off/Policy/Motor Speed (RPM)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Power band only, cruise, reduction off/Policy/Motor Speed (RPM)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Cruise, model exact/Policy/Motor Speed (RPM)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  6500
+                ],
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "a9d382611b96c480bdf9d2aa6a1ca679",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 NN, training",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Cruise, reduction off/Network/Training Steps",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Neural Network/Cruise, reduction off/Network/Training",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": [
+                  -0.1,
+                  1.1
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "0d4180e72878454ac1da4521f403047c",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 NN, model exact",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Match, model exact/Network/Power-Band Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#78838e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Match, model exact/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Match, model exact/Network/Correction",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0.4,
+                  2.1
+                ],
+                "rightLockedRange": [
+                  -0.55,
+                  0.55
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "dd4dbfc15c6c5c01b6b9ab3511312b2b",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 NN, match x5",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Match x5, reduction off/Network/Motor Target (RPM)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Match x5, reduction off/Policy/Motor Speed (RPM)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Power band only, match x5, reduction off/Policy/Motor Speed (RPM)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Match x5, reduction off/Network/Correction",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  6500
+                ],
+                "rightLockedRange": [
+                  -0.55,
+                  0.55
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "c042f4c546cb6c9bba7fa6ff17db6b35",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 NN, sprint",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Sprint, model exact/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Sprint, model exact/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Sprint, model exact/Network/Power-Band Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#78838e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Sprint, model exact/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Sprint, model exact/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  25
+                ],
+                "rightLockedRange": [
+                  0.4,
+                  2.1
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "3c1404427d0af8a2ce47e7ac0a39fe02",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "CVT \u00b7 compute",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/CVT, speed, sprint/Policy/Compute (us)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/CVT 4-step, sprint/Policy/Compute (us)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Neural Network/Sprint, model exact/Policy/Compute (us)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#6a4ce2",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "fea2d29c38826ebced763a482d677390",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Two-speed \u00b7 shift sequence",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Threshold/Target Gear",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Threshold/Engaged Gear",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Policy/Shift State Index",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#78838e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Policy/Drive Mode Index",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#ec4647",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Policy/Motor Speed (RPM)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  -0.2,
+                  3.2
+                ],
+                "rightLockedRange": [
+                  0,
+                  6500
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "c94191a357654a6e22e8ebe1444a3a10",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Two-speed \u00b7 torque cut and current",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Current (A)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Policy/Drive Mode Index",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#ec4647",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  90
+                ],
+                "rightLockedRange": [
+                  -0.2,
+                  2.2
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "1e233ced9f4ccdf64d1daaf336ffef40",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Two-speed \u00b7 effective ratio",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Policy/Ratio Setpoint",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f2a600",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0.7,
+                  1.8
+                ],
+                "rightLockedRange": [
+                  0,
+                  25
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "e05c4d5c1ed852a2316a57d3c10f4ac4",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Two-speed \u00b7 policies, match ratio",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, match/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, match/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, match/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0.7,
+                  1.8
+                ],
+                "rightLockedRange": [
+                  -25,
+                  25
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "852117465a75e2df1670d271e7a3bf78",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Two-speed \u00b7 policies, match speed",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, match/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, match/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, match/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  -25,
+                  25
+                ],
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "9c96bfe618ca23274fba2c888bbb4703",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Two-speed \u00b7 policies, sprint",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, sprint/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, sprint/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, sprint/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#84b9f3",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, sprint/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f9b48f",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  25
+                ],
+                "rightLockedRange": [
+                  0.7,
+                  1.8
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "658e0ed551b0d5eb2fecabefca033502",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Two-speed \u00b7 threshold, ramp",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, ramp/Threshold/Speed Used (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, ramp/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, ramp/Threshold/Upshift Above (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#ec4647",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, ramp/Threshold/Downshift Below (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#008a17",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, ramp/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, ramp/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  25
+                ],
+                "rightLockedRange": [
+                  0.7,
+                  1.8
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "fd828633aad44b1dd50adfdcf309565b",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Two-speed \u00b7 threshold, hover",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Threshold/Speed Used (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Threshold/Upshift Above (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#ec4647",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Threshold/Downshift Below (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#008a17",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, hover/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  25
+                ],
+                "rightLockedRange": [
+                  0.7,
+                  1.8
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "a4e93305e7ef3aff3b186eb24676f93d",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Two-speed \u00b7 threshold, sprint",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, sprint/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, sprint/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, sprint/Threshold/Engaged Gear",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, sprint/Threshold/Target Gear",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f2a600",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  25
+                ],
+                "rightLockedRange": [
+                  -0.2,
+                  1.2
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "6cbf817c139adb90fe6e5e6e7a6734c9",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Two-speed \u00b7 search, sprint",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, sprint/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, sprint/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, sprint/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, sprint/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  0,
+                  25
+                ],
+                "rightLockedRange": [
+                  0.7,
+                  1.8
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "60078fce70d95c0072d87f8cdc9e3bd7",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Two-speed \u00b7 search, gear costs",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, match/Search/Cost/1.60",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#0e3d7e",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, match/Search/Cost/0.90",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#84b9f3",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, match/Search/Chosen Index",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": [
+                  -0.2,
+                  1.2
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "898702991ce231da10ec1f0d6559112c",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Two-speed \u00b7 search, match",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, match/Commanded Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#15202b",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, match/Speed (ft-s)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [
+                  {
+                    "type": "stepped",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, match/Policy/Requested Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, match/Ratio",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#00b894",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "discreteSources": [],
+                "leftLockedRange": [
+                  -25,
+                  25
+                ],
+                "rightLockedRange": [
+                  0.7,
+                  1.8
+                ],
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "695561df6c4e3d6f239167cad5eecfc0",
+              "renderer": null,
+              "controlsHeight": 250
+            },
+            {
+              "type": 1,
+              "title": "Two-speed \u00b7 compute",
+              "controller": {
+                "leftSources": [
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Ratio Search/Two-speed, speed, sprint/Policy/Compute (us)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#257de0",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "smooth",
+                    "logKey": "/PolicyDetail/Speed Threshold/Two-speed, sprint/Policy/Compute (us)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#f47230",
+                      "size": "normal"
+                    }
+                  }
+                ],
+                "rightSources": [],
+                "discreteSources": [],
+                "leftLockedRange": null,
+                "rightLockedRange": null,
+                "leftUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "rightUnitConversion": {
+                  "autoTarget": null,
+                  "preset": null
+                },
+                "leftFilter": 0,
+                "rightFilter": 0
+              },
+              "controllerUUID": "e05c0810b6f915d86d81712537638acc",
+              "renderer": null,
+              "controlsHeight": 250
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

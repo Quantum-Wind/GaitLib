@@ -3,6 +3,8 @@
 
 #include "BenchConstants.h"
 
+#include <algorithm>
+
 using namespace gaitlib;
 
 std::string_view MechanismName(Mechanism mechanism) {
@@ -25,31 +27,41 @@ constexpr units::revolutions_per_minute_t kMaxInputMotorSpeed = 6000_rpm;
 }  // namespace
 
 hardware::ServoConfig Servo() {
-  return {kServoChannel, kServoMinPulse, kServoMaxPulse};
+  return {kServoChannel, kServoStartPulse, kServoEndPulse};
 }
 
 CVTTransmissionConfig CVTConfig() {
-  CVTTransmissionConfig config{/*minRatio=*/0.5, /*maxRatio=*/2.0,
+  CVTTransmissionConfig config{/*minRatio=*/2.56, /*maxRatio=*/7.3,
                                kMaxInputMotorSpeed};
   // The servo has no ratio sensor: the two motors' encoders measure it.
   config.feedback = ShiftFeedback::kEncoderEstimate;
   // The estimate swung by about 0.4 either side on 2026-12-01, which flipped
   // the shift state about 20 times a second. Smooth it, and give the state
-  // hysteresis.
+  // hysteresis. That noise is output speed ripple, so it grows with the
+  // ratio: the tolerances were 0.05 and 0.15 when the bench assumed a 0.5-2.0
+  // range, scaled here by the ratio at the middle of the range (1.25 then,
+  // 4.93 now). Retune them from the CVT's own estimate.
   config.ratioFilterTimeConstant = 0.15_s;
-  config.shiftingTolerance = 0.05;
-  config.releaseTolerance = 0.15;
+  config.shiftingTolerance = 0.2;
+  config.releaseTolerance = 0.6;
   config.engageTime = 0.25_s;
   return config;
 }
 
 hardware::CVTIOServoConfig CVTServoConfig() {
-  // Ratio measured at servo positions across the travel.
-  return {Servo(), {{0.0, 2.0}, {0.5, 1.1}, {1.0, 0.5}}};
+  // Ratio at servo positions across the travel: the lowest ratio at the
+  // start (position 0, 0 deg), the highest at the end (position 1,
+  // kServoTravel). Linear in between is a placeholder: measure the ratio at more
+  // positions (the servo start / home / end autos, turning the input
+  // by hand) and add them here.
+  auto config = CVTConfig();
+  return {Servo(), {{0.0, config.minRatio}, {1.0, config.maxRatio}}};
 }
 
 DiscreteTransmissionConfig TwoSpeedConfig() {
-  DiscreteTransmissionConfig config{/*gearRatios=*/{1.6, 0.9},
+  // Low gear 6.24:1 (servo at kTwoSpeedLowGearAngle), high gear 3.6:1
+  // (kTwoSpeedHighGearAngle).
+  DiscreteTransmissionConfig config{/*gearRatios=*/{6.24, 3.6},
                                     kMaxInputMotorSpeed};
   config.feedback = ShiftFeedback::kEncoderEstimate;
   config.actuatorTravelTime = 0.2_s;
@@ -60,7 +72,23 @@ DiscreteTransmissionConfig TwoSpeedConfig() {
 }
 
 hardware::DiscreteIOServoConfig TwoSpeedServoConfig() {
-  return {Servo(), /*gearPositions=*/{0.2, 0.8}, /*positionTolerance=*/0.05};
+  double low = kTwoSpeedLowGearAngle / kServoTravel;
+  double high = kTwoSpeedHighGearAngle / kServoTravel;
+  return {Servo(), /*gearPositions=*/{low, high}, /*positionTolerance=*/0.05};
+}
+
+double CVTRatioAtServoPosition(double position) {
+  auto calibration = bench::CVTServoConfig().calibration;
+  for (size_t i = 1; i < calibration.size(); ++i) {
+    if (position <= calibration[i].position || i + 1 == calibration.size()) {
+      const auto& a = calibration[i - 1];
+      const auto& b = calibration[i];
+      double t = std::clamp((position - a.position) / (b.position - a.position),
+                            0.0, 1.0);
+      return a.ratio + t * (b.ratio - a.ratio);
+    }
+  }
+  return calibration.back().ratio;
 }
 
 GaitModuleConfig EstimationConfig() {
@@ -78,23 +106,13 @@ std::vector<double> SweepRatios(Mechanism mechanism) {
     return TwoSpeedConfig().gearRatios;
   }
   auto config = CVTConfig();
-  constexpr int kSteps = 4;
+  static_assert(kSweepRatioCount >= 2);
   std::vector<double> ratios;
-  for (int i = 0; i <= kSteps; ++i) {
-    ratios.push_back(config.maxRatio -
-                     i * (config.maxRatio - config.minRatio) / kSteps);
+  for (int i = 0; i < kSweepRatioCount; ++i) {
+    ratios.push_back(config.maxRatio - i * (config.maxRatio - config.minRatio) /
+                                           (kSweepRatioCount - 1));
   }
   return ratios;
-}
-
-std::vector<units::revolutions_per_minute_t> SweepInputSpeeds() {
-  return {1500_rpm, 3000_rpm, 4500_rpm};
-}
-
-std::vector<units::torque::foot_pound_t> SweepLoadTorques() {
-  // Within kMaxLoadTorque: a directly coupled Falcon holds about 0.85 ft-lb.
-  // Points the input can't drive at a ratio are skipped (WhyUnreachable).
-  return {0.25_ftlb, 0.5_ftlb, 0.75_ftlb};
 }
 
 std::vector<units::revolutions_per_minute_t> TractionSpeeds() {

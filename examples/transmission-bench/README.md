@@ -52,7 +52,9 @@ used, so it can be left off the bench.
    - couplings, arm length, servo pulse range;
    - the CVT servo calibration (ratio at measured servo positions) or the two-speed gear
      positions;
-   - the sweep grid.
+   - `kSweepRatioCount`, how finely the sweep splits the CVT's ratio range. It's the sweep's
+     only setting: the voltages and loads at each ratio are worked out from the bench's limits
+     (see **Test** below).
 
    `kMaxLoadTorque` follows from the current limit and coupling: a directly coupled Falcon 500
    at the 60 A limit holds about 0.85 ft-lb.
@@ -216,18 +218,43 @@ do nothing (and say so) while the cell is disconnected.
 
 - **Teleop:** runs the operating point on the dashboard: `Bench/Manual/Ratio`,
   `Bench/Manual/Input Speed (rpm)`, `Bench/Manual/Load Torque (ft-lb)`. The live reading under
-  `Bench/Live/` updates every `kLiveWindow`.
-- **Test:** sweeps every combination of `SweepRatios()`, `SweepInputSpeeds()` and
-  `SweepLoadTorques()`. It first skips (and prints) points the bench can't reach within
-  `kSweepHeadroom` of its limits: an output overspeed in overdrive, or a load the input Falcon
-  can't drive at `kPlannedEfficiency`. Any of those would trip the safety and end the sweep.
-  At each remaining point it:
-  1. unloads and shifts, waiting for the transmission to report engaged and the input to reach
-     speed;
+  `Bench/Live/` updates every `kLiveWindow`. `Bench/Manual/Ratio` starts at 0, which requests no ratio: the
+  servo isn't moved until a ratio is typed in. On the CVT, `Bench/Manual/Servo Angle (deg)` (0° at
+  `kServoStartPulse` up to `kServoTravel`, 320°, at `kServoEndPulse`) sets the servo directly instead,
+  while the motors run at the manual speed and load: read `Bench/Estimated Ratio` at each angle to
+  fill in `CVTServoConfig()`. Negative (the default) turns it off and hands back to the ratio.
+- **Test:** the efficiency sweep. The input Falcon runs open-loop on a voltage (`VoltageOut` with
+  FOC), so there is no velocity loop to tune. The input speed is whatever the motor makes against
+  the load, and the CSV records it.
+
+  The ratio is the sweep's ground truth. `SweepRatios()` splits the CVT's range into
+  `kSweepRatioCount` ratios (10: 7.3 down to 2.56). At each ratio, the sweep works out when it starts
+  what that ratio can reach (`RangeAtRatio()`), and splits it the same number of ways:
+  - **Loads:** `kSweepRatioCount` loads, evenly from max/N up to max, with no zero load (it has no
+    efficiency). The max is the load Falcon's limit, or what the input Falcon can drive through the
+    ratio at `kPlannedEfficiency`, whichever is lower.
+  - **Voltages:** `kSweepRatioCount` voltages, evenly from lowest to highest. The highest is the
+    voltage whose free speed reaches the input or output shaft limit, capped at
+    `kMaxInputVoltage`. The lowest still turns the input at `kMinLoadedSpeed` under the heaviest
+    load.
+
+  All the limits have `kSweepHeadroom` applied. With N = 10 that's 1,000 points on the CVT, and
+  every one is inside the limits. The console prints each ratio's range when the sweep starts. For
+  a directly coupled Falcon, that's 2.3–10.6 V at 7.3 and 3.0–10.6 V at 2.56, all up to
+  0.77 ft-lb. Across this range the load Falcon's limit sets the load, not the input motor. A
+  two-speed gets N × N points at each gear.
+
+  At each point it:
+  1. unloads and shifts, waiting for the transmission to report engaged and the input speed to
+     hold within `kSpeedTolerance` for `kSteadyTime`;
   2. ramps the load up and settles for `kSettleTime`;
   3. measures for `kMeasureTime`.
 
-  A phase that takes longer than `kPhaseTimeout` skips the point. Results go to
+  A phase that takes longer than `kPhaseTimeout` skips the point. Each point takes about 4.5 s, so
+  the full CVT sweep runs for about **75 minutes**. Shorten `kSettleTime` and `kMeasureTime`, or
+  lower `kSweepRatioCount`, to make it quicker. Either motor going over `kMaxMotorTemperature`
+  trips the bench and ends the sweep. Every finished row is already in the CSV, so let the motors
+  cool before running the sweep again. Results go to
   `<operating directory>/bench/<mechanism>-<timestamp>.csv`, which is `/home/lvuser/bench/` on
   the roboRIO. A summary is printed when the sweep ends; disabling early prints what was finished.
 
@@ -240,8 +267,9 @@ do nothing (and say so) while the cell is disconnected.
     no load. It checks the input motor and its velocity loop, with or without a transmission
     coupled. Points that time out spinning up mean the loop needs tuning (`kInputKP`,
     `kInputKI`).
-  - **Single-ratio sweep:** every `SweepInputSpeeds()` × `SweepLoadTorques()` point at
-    `kFixedRatio`. It's the first efficiency test for a transmission pinned at one ratio. The
+  - **Single-ratio sweep:** the Test-mode efficiency sweep at `kFixedRatio` alone:
+    `kSweepRatioCount` voltages × `kSweepRatioCount` loads over that ratio's range.
+    It's the first efficiency test for a transmission pinned at one ratio. The
     measured ratio in the results checks `kFixedRatio`.
 
   - **Traction limit:** finds the load each ratio and speed starts to slip at, on the mechanism
@@ -253,6 +281,30 @@ do nothing (and say so) while the cell is disconnected.
     limit), the load reaches what the motors can do, or the input can't hold its speed. The load
     ramps back off before the next point. `Bench/Traction/` shows the phase, slip and last
     result.
+
+  - **Shift test (two-speed):** the input Falcon and the servo alone: no load motor and no load
+    cell, so neither is read or commanded, and the load-cell safety check is off (input overspeed,
+    stall and temperature still trip it). It always starts by sending the servo home to low gear
+    (`kTwoSpeedLowGearAngle`, the servo home position: 160°, 1500 µs) with the input off for `kShiftTestHomeTime` (1.5 s). Then the
+    input runs open-loop at `Bench/Shift Test/Input Voltage (V)` (default `kShiftTestVoltage`, 3 V,
+    capped at `kMaxInputVoltage`) in low gear for `Bench/Shift Test/Hold Time (s)` (default
+    `kShiftTestHoldTime`, 3 s, at least 1 s), upshifts, holds high gear as long, downshifts, and
+    holds low gear again. Each shift is a torque cut: the input coasts while the servo turns to
+    the new gear (92° back toward the start of its travel to `kTwoSpeedHighGearAngle`, 68°, or
+    back to home), and after
+    `Bench/Shift Test/Torque Cut (s)` (default `kShiftTestTorqueCutTime`, 0.5 s) the voltage comes
+    back. With no output speed there's no rev-match or gear check. `Bench/Shift Test/Step` shows
+    where it is. When it ends it prints the input's speed and current in each gear, and how long
+    the input took after each shift to get back to 95% of its speed in the gear before.
+
+  - **Servo home / Servo start (0 deg) / Servo end (320 deg):** move the servo (PWM
+    `kServoChannel`) to the middle of its travel (`kServoHomePosition`, halfway between
+    `kServoStartPulse` and `kServoEndPulse`), or to the start of its travel (0°,
+    `kServoStartPulse`, 2500 µs: the CVT's lowest ratio, 2.56) or the end (320°,
+    `kServoEndPulse`, 500 µs: its highest, 7.3). The servo holds there until disabled, with both
+    motors stopped. They switch to the fixed-ratio mechanism so the routine owns the servo; the
+    next teleop or test builds the mechanism picked on `Bench/Mechanism`
+    again. Use them to set the servo horn and to check the CVT's travel.
 
   Results go to `<operating directory>/bench/spin-up-check-<timestamp>.csv`,
   `single-ratio-sweep-<timestamp>.csv` or `traction-limit-<mechanism>-<timestamp>.csv`. The
@@ -268,7 +320,7 @@ state underneath it.
 
 | Tab | Shows |
 |---|---|
-| Speed | input and output shaft speed against the manual setpoint and the commanded speed; the sweep point |
+| Speed | input and output shaft speed against the manual setpoint and the commanded speed; the sweep's input voltage and point |
 | Ratio | encoder-estimated ratio, the transmission's ratio and setpoint, each point's measured ratio, and the actuator position |
 | Torque & power | input and output torque against the manual load; live input and output power |
 | Efficiency | live and last-sweep-point efficiency and system efficiency |
@@ -289,8 +341,10 @@ reading those trends in any log:
 | No-load drag | both shaft speeds against input and output torque: input torque with no output torque is drag |
 | Shift chatter | both shaft speeds and output torque, with the shift state underneath |
 
-Every enabled mode stops the bench if a shaft overspeeds, the input stalls, the load cell stops
-reporting or reads full scale, or the transmission faults. `Bench/Trip` shows why. Re-enable to clear it.
+Every enabled mode stops the bench if a shaft overspeeds, the input stalls (on a voltage: below
+`kStallFraction` of the speed that voltage makes unloaded), a motor goes over
+`kMaxMotorTemperature`, the load cell stops reporting or reads full scale, or the transmission
+faults. `Bench/Trip` shows why. Re-enable to clear it.
 
 ## Simulation
 

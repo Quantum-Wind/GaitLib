@@ -212,6 +212,9 @@ std::vector<Run> Runs() {
   runs.push_back({"MK5n R3 (baseline)", [](TimedPolicy*&) {
                     return FixedModule(sim::Mk5nR3Config(), 1.0);
                   }, true});
+  runs.push_back({"MK5n R1", [](TimedPolicy*&) {
+                    return FixedModule(sim::Mk5nR1Config(), 1.0);
+                  }, true});
   for (double ratio : RatioSearchPolicyConfig::RatioSweep(
            GaitCVT().minRatio, GaitCVT().maxRatio, 7)) {
     char name[64];

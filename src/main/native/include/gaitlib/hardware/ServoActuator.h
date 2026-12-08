@@ -71,6 +71,13 @@ struct ServoConfig {
   units::microsecond_t minPulse;
   /** Pulse width for position 1. */
   units::microsecond_t maxPulse;
+  /**
+   * How often pulses are sent. 4X (one every 20.2 ms, 50 Hz) is the standard
+   * hobby-servo rate, and what frc::Servo uses; most analog servos jitter at
+   * 1X (every 5.05 ms, 200 Hz). Use a faster one only if the servo's datasheet
+   * allows it.
+   */
+  frc::PWM::PeriodMultiplier periodMultiplier = frc::PWM::kPeriodMultiplier_4X;
   /** Position sensor, if the servo has one the roboRIO can read. */
   std::optional<ServoFeedbackConfig> feedback;
 };

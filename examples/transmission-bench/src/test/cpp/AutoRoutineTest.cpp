@@ -17,12 +17,30 @@ TEST(AutoRoutineTest, NamesEachRoutine) {
   EXPECT_EQ(AutoRoutineName(AutoRoutine::kTractionLimit), "Traction limit");
   EXPECT_EQ(AutoRoutineFileName(AutoRoutine::kTractionLimit),
             "traction-limit");
+  EXPECT_EQ(AutoRoutineName(AutoRoutine::kShiftTest), "Shift test (two-speed)");
+  EXPECT_EQ(AutoRoutineFileName(AutoRoutine::kShiftTest), "shift-test");
+  EXPECT_EQ(AutoRoutineName(AutoRoutine::kServoHome), "Servo home");
+  EXPECT_EQ(AutoRoutineFileName(AutoRoutine::kServoHome), "servo-home");
+  EXPECT_EQ(AutoRoutineName(AutoRoutine::kServoMin), "Servo start (0 deg)");
+  EXPECT_EQ(AutoRoutineName(AutoRoutine::kServoMax), "Servo end (320 deg)");
 }
 
 TEST(AutoRoutineTest, DoNothingHasNoPoints) {
   EXPECT_TRUE(AutoRoutinePoints(AutoRoutine::kNone).empty());
   // The traction limit runs TractionGrid() points instead.
   EXPECT_TRUE(AutoRoutinePoints(AutoRoutine::kTractionLimit).empty());
+  EXPECT_TRUE(AutoRoutinePoints(AutoRoutine::kShiftTest).empty());
+  EXPECT_TRUE(AutoRoutinePoints(AutoRoutine::kServoHome).empty());
+  EXPECT_TRUE(AutoRoutinePoints(AutoRoutine::kServoMin).empty());
+  EXPECT_TRUE(AutoRoutinePoints(AutoRoutine::kServoMax).empty());
+}
+
+TEST(AutoRoutineTest, ServoRoutinesGoToTheMiddleAndEnds) {
+  EXPECT_EQ(AutoRoutineServoPosition(AutoRoutine::kServoHome), 0.5);
+  EXPECT_EQ(AutoRoutineServoPosition(AutoRoutine::kServoMin), 0.0);
+  EXPECT_EQ(AutoRoutineServoPosition(AutoRoutine::kServoMax), 1.0);
+  EXPECT_FALSE(AutoRoutineServoPosition(AutoRoutine::kSingleRatioSweep));
+  EXPECT_FALSE(AutoRoutineServoPosition(AutoRoutine::kNone));
 }
 
 TEST(AutoRoutineTest, SpinUpCheckStepsSpeedsWithoutLoad) {
@@ -36,12 +54,33 @@ TEST(AutoRoutineTest, SpinUpCheckStepsSpeedsWithoutLoad) {
   }
 }
 
-TEST(AutoRoutineTest, SingleRatioSweepCoversSpeedsAndLoadsAtTheFixedRatio) {
+TEST(AutoRoutineTest, SingleRatioSweepCoversVoltagesAndLoadsAtTheFixedRatio) {
   auto points = AutoRoutinePoints(AutoRoutine::kSingleRatioSweep);
-  EXPECT_EQ(points.size(), bench::SweepInputSpeeds().size() *
-                               bench::SweepLoadTorques().size());
+  EXPECT_EQ(points.size(), static_cast<size_t>(bench::kSweepRatioCount *
+                                               bench::kSweepRatioCount));
   for (const auto& point : points) {
     EXPECT_DOUBLE_EQ(point.ratio, bench::kFixedRatio);
+    EXPECT_TRUE(point.inputVoltage);
+    EXPECT_FALSE(WhyUnreachable(point, SweepLimits()));
+  }
+}
+
+TEST(AutoRoutineTest, CVTSweepCoversEveryRatioFully) {
+  auto ratios = bench::SweepRatios(Mechanism::kCVT);
+  ASSERT_EQ(ratios.size(), static_cast<size_t>(bench::kSweepRatioCount));
+  EXPECT_GE(bench::kSweepRatioCount, 10);
+  EXPECT_DOUBLE_EQ(ratios.front(), bench::CVTConfig().maxRatio);
+  EXPECT_DOUBLE_EQ(ratios.back(), bench::CVTConfig().minRatio);
+
+  // Every ratio reachable, every point inside the limits: nothing skipped.
+  auto points = EfficiencySweepPoints(ratios);
+  EXPECT_EQ(points.size(), ratios.size() * bench::kSweepRatioCount *
+                               bench::kSweepRatioCount);
+  for (const auto& point : points) {
+    auto why = WhyUnreachable(point, SweepLimits());
+    EXPECT_FALSE(why) << point.ratio << ", " << point.inputVoltage->value()
+                      << " V, " << point.loadTorque.value()
+                      << " ft-lb: " << *why;
   }
 }
 

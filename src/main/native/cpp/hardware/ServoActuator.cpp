@@ -23,6 +23,7 @@ const ServoConfig& Validate(const ServoConfig& config) {
 
 ServoActuator::ServoActuator(const ServoConfig& config)
     : m_config{Validate(config)}, m_pwm{config.channel} {
+  m_pwm.SetPeriodMultiplier(config.periodMultiplier);
   if (config.feedback) {
     int channel = config.feedback->channel;
     if (config.feedback->type == ServoFeedbackConfig::Type::kAnalog) {

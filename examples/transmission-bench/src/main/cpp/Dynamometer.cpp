@@ -110,11 +110,21 @@ gaitlib::TransmissionContext Dynamometer::GetContext(units::second_t dt) const {
 void Dynamometer::SetInputSpeed(units::revolutions_per_minute_t speed) {
   m_input.SetControl(m_velocityRequest.WithVelocity(speed * bench::kInputCoupling));
   m_commands.inputSpeed = speed;
+  m_commands.inputVoltage.reset();
+}
+
+void Dynamometer::SetInputVoltage(units::volt_t voltage) {
+  voltage = units::math::max(-bench::kMaxInputVoltage,
+                             units::math::min(voltage, bench::kMaxInputVoltage));
+  m_input.SetControl(m_voltageRequest.WithOutput(voltage));
+  m_commands.inputSpeed.reset();
+  m_commands.inputVoltage = voltage;
 }
 
 void Dynamometer::CoastInput() {
   m_input.SetControl(m_coastRequest);
   m_commands.inputSpeed.reset();
+  m_commands.inputVoltage.reset();
 }
 
 void Dynamometer::SetLoadTorque(units::torque::foot_pound_t torque) {

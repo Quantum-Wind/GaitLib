@@ -64,6 +64,18 @@ TEST(ServoActuatorTest, CommandsPulseWidthAcrossTravel) {
   EXPECT_DOUBLE_EQ(*servo.GetCommandedPosition(), 0.0);
 }
 
+TEST(ServoActuatorTest, PulsesAtTheStandardServoRateByDefault) {
+  {
+    // Every 20.2 ms: the FPGA squelches 3 of every 4 of its 5.05 ms pulses.
+    ServoActuator servo{Plain()};
+    EXPECT_EQ(frc::sim::PWMSim{0}.GetPeriodScale(), 3);
+  }
+  auto fast = Plain();
+  fast.periodMultiplier = frc::PWM::kPeriodMultiplier_1X;
+  ServoActuator servo{fast};
+  EXPECT_EQ(frc::sim::PWMSim{0}.GetPeriodScale(), 0);
+}
+
 TEST(ServoActuatorTest, WithoutSensorIsAlwaysConnected) {
   ServoActuator servo{Plain()};
   EXPECT_FALSE(servo.HasFeedback());

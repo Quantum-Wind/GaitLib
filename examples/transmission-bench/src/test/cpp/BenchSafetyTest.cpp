@@ -8,7 +8,7 @@
 using gaitlib::ShiftState;
 
 namespace {
-BenchSafety Safety() { return BenchSafety{{6000_rpm, 0.2, 0.1_s}}; }
+BenchSafety Safety() { return BenchSafety{{6000_rpm, 0.2, 0.1_s, 175_degF}}; }
 
 SafetyStatus Running() {
   SafetyStatus status;
@@ -70,4 +70,17 @@ TEST(BenchSafetyTest, TripsOnLoadCellAndTransmissionFaults) {
   status = Running();
   status.shiftState = ShiftState::kFault;
   EXPECT_EQ(safety.Check(status), "transmission fault");
+}
+
+TEST(BenchSafetyTest, TripsWhenAMotorOverheats) {
+  auto safety = Safety();
+  auto status = Running();
+  status.inputTemperature = 175_degF;
+  EXPECT_FALSE(safety.Check(status));  // at the limit is fine
+  status.loadTemperature = 176_degF;
+  EXPECT_EQ(safety.Check(status), "motor overheated");
+  safety.Reset();
+  status = Running();
+  status.inputTemperature = 180_degF;
+  EXPECT_EQ(safety.Check(status), "motor overheated");
 }

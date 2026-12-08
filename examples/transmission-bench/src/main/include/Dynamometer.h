@@ -11,6 +11,7 @@
 #include <ctre/phoenix6/controls/NeutralOut.hpp>
 #include <ctre/phoenix6/controls/TorqueCurrentFOC.hpp>
 #include <ctre/phoenix6/controls/VelocityTorqueCurrentFOC.hpp>
+#include <ctre/phoenix6/controls/VoltageOut.hpp>
 #include <gaitlib/transmission/Transmission.h>
 #include <units/angular_velocity.h>
 #include <units/current.h>
@@ -56,15 +57,18 @@ struct DynamometerReadings {
 
 /** What the dynamometer last told the motors. */
 struct DynamometerCommands {
-  /** Input speed setpoint; nothing while the input coasts or is neutral. */
+  /** Input speed setpoint; nothing unless the speed loop is running. */
   std::optional<units::revolutions_per_minute_t> inputSpeed;
+  /** Input voltage; nothing unless the input is on a voltage. */
+  std::optional<units::volt_t> inputVoltage;
   /** Load motor torque current setpoint (negative brakes forward rotation). */
   units::ampere_t loadTorqueCurrent = 0_A;
 };
 
 /**
  * The bench's two Falcon 500s (Phoenix Pro): one drives the transmission
- * input in VelocityTorqueCurrentFOC, the other loads the output in
+ * input, either at a speed (VelocityTorqueCurrentFOC) or open-loop at a
+ * voltage (VoltageOut with FOC), the other loads the output in
  * TorqueCurrentFOC. Both are configured so positive turns the transmission
  * forward.
  */
@@ -89,6 +93,13 @@ class Dynamometer {
 
   /** Runs the transmission input at `speed`. */
   void SetInputSpeed(units::revolutions_per_minute_t speed);
+
+  /**
+   * Drives the input motor open-loop at `voltage`, clamped to
+   * bench::kMaxInputVoltage: no loop to tune, so the speed is whatever the
+   * motor makes against the load.
+   */
+  void SetInputVoltage(units::volt_t voltage);
 
   /** Lets the input motor coast (torque cut). */
   void CoastInput();
@@ -126,6 +137,8 @@ class Dynamometer {
   ctre::phoenix6::StatusSignal<units::celsius_t>& m_loadTemperature;
 
   ctre::phoenix6::controls::VelocityTorqueCurrentFOC m_velocityRequest{0_tps};
+  ctre::phoenix6::controls::VoltageOut m_voltageRequest =
+      ctre::phoenix6::controls::VoltageOut{0_V}.WithEnableFOC(true);
   ctre::phoenix6::controls::TorqueCurrentFOC m_torqueRequest{0_A};
   ctre::phoenix6::controls::CoastOut m_coastRequest;
   ctre::phoenix6::controls::NeutralOut m_neutralRequest;

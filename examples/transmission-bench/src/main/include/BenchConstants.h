@@ -17,10 +17,12 @@
 #include <gaitlib/hardware/DiscreteIOServo.h>
 #include <gaitlib/transmission/CVTTransmission.h>
 #include <gaitlib/transmission/DiscreteTransmission.h>
+#include <units/angle.h>
 #include <units/angular_velocity.h>
 #include <units/current.h>
 #include <units/force.h>
 #include <units/length.h>
+#include <units/temperature.h>
 #include <units/time.h>
 #include <units/torque.h>
 #include <units/voltage.h>
@@ -197,12 +199,30 @@ inline constexpr foot_pounds_per_second_t kLoadRampRate{2.0};
  */
 inline constexpr double kStallFraction = 0.2;
 inline constexpr units::second_t kStallTime = 0.5_s;
+/**
+ * Either motor hotter than this ends the run. A full sweep loads the motors
+ * for over an hour; Falcons cut their own output well above this.
+ */
+inline constexpr units::fahrenheit_t kMaxMotorTemperature = 175_degF;
 
 // --- Shifting servo ---
 
-/** Pulse widths at either end of the servo's travel (datasheet). */
-inline constexpr units::microsecond_t kServoMinPulse = 1000_us;
-inline constexpr units::microsecond_t kServoMaxPulse = 2000_us;
+/**
+ * Pulse widths at the start (position 0, 0 deg) and end (position 1,
+ * kServoTravel) of the Swyft servo's travel. Its 500-2500 us range runs
+ * backwards on the bench: 2500 us is the start, where the CVT's lowest ratio
+ * is (CVTServoConfig()).
+ */
+inline constexpr units::microsecond_t kServoStartPulse = 2500_us;
+inline constexpr units::microsecond_t kServoEndPulse = 500_us;
+/** How far the servo turns from its start to its end. */
+inline constexpr units::degree_t kServoTravel = 320_deg;
+
+/**
+ * Where the Servo home routine puts the servo: the middle of its travel,
+ * halfway between kServoStartPulse and kServoEndPulse (1500 us).
+ */
+inline constexpr double kServoHomePosition = 0.5;
 
 /** The servo, without a position sensor. */
 gaitlib::hardware::ServoConfig Servo();
@@ -217,6 +237,27 @@ inline constexpr double kFixedRatio = 1.0;
 /** CVT ratio range, and the servo calibration across it. */
 gaitlib::CVTTransmissionConfig CVTConfig();
 gaitlib::hardware::CVTIOServoConfig CVTServoConfig();
+/**
+ * CVT ratio at servo `position` (0..1, clamped): CVTServoConfig()'s
+ * calibration, linear between its points, as the servo IO maps it.
+ */
+double CVTRatioAtServoPosition(double position);
+
+/**
+ * Servo angle (from the start of the travel, 0 deg at kServoStartPulse) of
+ * the two-speed's low gear: the servo home position, mid-travel (160 deg,
+ * 1500 us).
+ */
+inline constexpr units::degree_t kTwoSpeedLowGearAngle =
+    kServoHomePosition * kServoTravel;
+/**
+ * How far the servo turns from low gear back toward the start of its travel
+ * to shift into high gear, and back again to shift down.
+ */
+inline constexpr units::degree_t kTwoSpeedShiftTravel = 92_deg;
+/** Servo angle of high gear: 68 deg, about 2075 us. */
+inline constexpr units::degree_t kTwoSpeedHighGearAngle =
+    kTwoSpeedLowGearAngle - kTwoSpeedShiftTravel;
 
 /** Two-speed gears, and the servo position of each. */
 gaitlib::DiscreteTransmissionConfig TwoSpeedConfig();
@@ -231,14 +272,18 @@ gaitlib::GaitModuleConfig EstimationConfig();
 // --- Sweep ---
 
 /**
- * Ratios the sweep visits for `mechanism` (every gear, a CVT grid, or the
- * fixed ratio).
+ * How finely the sweep splits the CVT's ratio range, and so how many voltages
+ * and loads it visits at each ratio: kSweepRatioCount^3 points on the CVT.
+ * The voltage and load ranges aren't set here: they're worked out per ratio
+ * from the limits below (RangeAtRatio()).
+ */
+inline constexpr int kSweepRatioCount = 10;
+
+/**
+ * Ratios the sweep visits for `mechanism`: kSweepRatioCount spread evenly
+ * across the CVT's range, every gear, or the fixed ratio.
  */
 std::vector<double> SweepRatios(Mechanism mechanism);
-/** Transmission input speeds the sweep visits. */
-std::vector<units::revolutions_per_minute_t> SweepInputSpeeds();
-/** Output load torques the sweep visits. */
-std::vector<units::torque::foot_pound_t> SweepLoadTorques();
 
 /**
  * Input speeds the spin-up check steps through, with no load: a check of the
@@ -248,7 +293,7 @@ std::vector<units::revolutions_per_minute_t> SpinUpSpeeds();
 
 /**
  * The sweep skips points that would need more than this fraction of a speed
- * or torque limit, leaving room for the speed loop's overshoot and friction.
+ * or torque limit, leaving room for overshoot and friction.
  */
 inline constexpr double kSweepHeadroom = 0.9;
 /**
@@ -256,6 +301,23 @@ inline constexpr double kSweepHeadroom = 0.9;
  * Kept low, so a lossy transmission still doesn't stall the input.
  */
 inline constexpr double kPlannedEfficiency = 0.8;
+/**
+ * Most voltage the sweep drives the input with: under the 12 V supply, with
+ * room for it to sag under load.
+ */
+inline constexpr units::volt_t kMaxInputVoltage = 11_V;
+/**
+ * Slowest the input may turn under the heaviest load at a sweep voltage. It
+ * sets each ratio's lowest voltage, and keeps the output well above
+ * kMinRatioEstimationSpeed (137 rpm at the CVT's 7.3) and the input well
+ * clear of a stall.
+ */
+inline constexpr units::revolutions_per_minute_t kMinLoadedSpeed = 1000_rpm;
+/**
+ * With the input on a voltage, it counts as up to speed once its speed has
+ * stayed within kSpeedTolerance this long.
+ */
+inline constexpr units::second_t kSteadyTime = 0.3_s;
 
 /** Time at a point, with the load applied, before measuring. */
 inline constexpr units::second_t kSettleTime = 1.5_s;
@@ -295,5 +357,31 @@ inline constexpr foot_pounds_per_second_t kTractionRampRate{0.05};
  * loop is noise.
  */
 inline constexpr units::second_t kTractionRatioFilterTime = 0.25_s;
+
+// --- Shift test (autonomous) ---
+
+/**
+ * Defaults for the two-speed shift test, overridden from the dashboard
+ * (Bench/Shift Test/...): the open-loop input voltage (the input motor alone,
+ * with no load motor or load cell), and the time in each gear (before the
+ * upshift, between the shifts, and after the downshift).
+ */
+inline constexpr units::volt_t kShiftTestVoltage = 3_V;
+inline constexpr units::second_t kShiftTestHoldTime = 3_s;
+/** Shortest hold the test accepts. */
+inline constexpr units::second_t kShiftTestMinHoldTime = 1_s;
+/**
+ * Default torque cut for each shift: the input coasts while the servo turns
+ * the 92 deg to the new gear, then the voltage comes back. Long enough for
+ * the servo to get there; the dashboard overrides it.
+ */
+inline constexpr units::second_t kShiftTestTorqueCutTime = 0.5_s;
+/**
+ * At the start, the servo goes home (low gear, kTwoSpeedLowGearAngle) with
+ * the input off for this long, so the test always starts from there wherever
+ * the servo was left. Long enough for it to come back from anywhere in its
+ * travel.
+ */
+inline constexpr units::second_t kShiftTestHomeTime = 1.5_s;
 
 }  // namespace bench

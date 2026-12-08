@@ -61,4 +61,11 @@ GaitModuleConfig Mk5nR3Config() {
   return config;
 }
 
+GaitModuleConfig Mk5nR1Config() {
+  GaitModuleConfig config = Mk5nR3Config();
+  config.fixedReduction = 7.03;
+  config.maxWheelSpeed = Mk5nR3Config().maxWheelSpeed * 5.27 / 7.03;
+  return config;
+}
+
 }  // namespace gaitlib::sim

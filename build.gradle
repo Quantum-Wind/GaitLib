@@ -66,6 +66,24 @@ model {
             }
             nativeUtils.useRequiredLibrary(it, 'wpilib_executable_shared')
         }
+        // Desktop policy-detail log tool (tools/policy-detail). Never published.
+        PolicyDetail(NativeExecutableSpec) {
+            sources {
+                cpp {
+                    source {
+                        srcDirs 'tools/policy-detail'
+                        include '**/*.cpp'
+                    }
+                }
+            }
+            binaries.all {
+                if (it.targetPlatform.name != desktopPlatform) {
+                    it.buildable = false
+                }
+                lib library: 'GaitLib', linkage: 'shared'
+            }
+            nativeUtils.useRequiredLibrary(it, 'wpilib_executable_shared')
+        }
     }
     testSuites {
         // The google-test plugin creates GaitLibTest for the GaitLib component; this configures it.
@@ -90,8 +108,11 @@ model {
 
             nativeUtils.useRequiredLibrary(it, 'wpilib_executable_shared', 'googletest_static')
         }
-        // The google-test plugin makes a suite for every component; the tool has no tests.
+        // The google-test plugin makes a suite for every component; the tools have no tests.
         DriveCycleTest {
+            binaries.all { it.buildable = false }
+        }
+        PolicyDetailTest {
             binaries.all { it.buildable = false }
         }
     }

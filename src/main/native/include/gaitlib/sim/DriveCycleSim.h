@@ -97,4 +97,14 @@ pound_square_foot_t RobotInertiaPerWheel(units::pound_t mass, int modules,
  */
 GaitModuleConfig Mk5nR3Config();
 
+/**
+ * SDS MK5n with R1 gearing: 4" wheel, 7.03:1 drive reduction (as the
+ * fixedReduction, to use with FixedTransmission{1.0}). Top speed scales from
+ * Mk5nR3Config() by the ratio, at the same motor free speed.
+ *
+ * The 7.03:1 figure is from community ratio tables. Check it against SDS's
+ * MK5n documentation before quoting results.
+ */
+GaitModuleConfig Mk5nR1Config();
+
 }  // namespace gaitlib::sim

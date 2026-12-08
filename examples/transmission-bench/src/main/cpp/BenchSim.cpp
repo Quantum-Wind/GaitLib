@@ -29,20 +29,14 @@ ctre6::sim::ChassisReference Orientation(bool mirrored) {
 // motor's torque has to be flipped into the mechanism's frame by hand.
 double TorqueSign(bool mirrored) { return mirrored ? -1.0 : 1.0; }
 
-/** Linear interpolation of the CVT calibration at `position`. */
-double CVTRatioAt(double position) {
+/** Servo position of the CVT's highest calibrated ratio. */
+double TorqueEndPosition() {
   auto calibration = bench::CVTServoConfig().calibration;
-  for (size_t i = 1; i < calibration.size(); ++i) {
-    if (position <= calibration[i].position || i + 1 == calibration.size()) {
-      const auto& a = calibration[i - 1];
-      const auto& b = calibration[i];
-      double t = std::clamp((position - a.position) / (b.position - a.position),
-                            0.0, 1.0);
-      return a.ratio + t * (b.ratio - a.ratio);
-    }
-  }
-  return calibration.back().ratio;
+  return calibration.front().ratio > calibration.back().ratio
+             ? calibration.front().position
+             : calibration.back().position;
 }
+
 }  // namespace
 
 BenchSim::BenchSim(Mechanism mechanism, Dynamometer& dynamometer,
@@ -51,10 +45,11 @@ BenchSim::BenchSim(Mechanism mechanism, Dynamometer& dynamometer,
       m_dynamometer{dynamometer},
       m_constants{constants},
       m_loadCell{loadCell},
-      // A CVT starts at the torque end, a two-speed in its initial gear.
+      // A CVT starts at the torque end (its highest ratio, as the
+      // transmission assumes), a two-speed in its initial gear.
       m_servoPosition{
           mechanism == Mechanism::kCVT
-              ? 0.0
+              ? TorqueEndPosition()
               : bench::TwoSpeedServoConfig()
                     .gearPositions[bench::TwoSpeedConfig().initialGear]} {
   dynamometer.GetInputMotor().GetSimState().Orientation =
@@ -69,7 +64,7 @@ std::optional<double> BenchSim::GetEngagedRatio() const {
     return bench::kFixedRatio;
   }
   if (m_mechanism == Mechanism::kCVT) {
-    return CVTRatioAt(m_servoPosition);
+    return bench::CVTRatioAtServoPosition(m_servoPosition);
   }
   auto servo = bench::TwoSpeedServoConfig();
   auto gears = bench::TwoSpeedConfig().gearRatios;
@@ -86,8 +81,8 @@ void BenchSim::Update(units::second_t dt) {
   // The servo follows its PWM command with a lag; no pulse holds it in place.
   int pulse = m_servoPwm.GetPulseMicrosecond();
   if (pulse > 0) {
-    double target = (pulse - bench::kServoMinPulse.value()) /
-                    (bench::kServoMaxPulse - bench::kServoMinPulse).value();
+    double target = (pulse - bench::kServoStartPulse.value()) /
+                    (bench::kServoEndPulse - bench::kServoStartPulse).value();
     double approach =
         1.0 - units::math::exp(-(dt / m_constants.servoTimeConstant));
     m_servoPosition += (target - m_servoPosition) * approach;

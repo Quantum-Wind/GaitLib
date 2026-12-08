@@ -21,7 +21,11 @@ TractionSettings Settings() {
           60_rpm};
 }
 
-BenchLimits Limits() { return {6000_rpm, 0.8_ftlb, 0.75_ftlb, 0.8}; }
+// The motor fields only matter at voltage points, which this doesn't use.
+BenchLimits Limits() {
+  return {6000_rpm, 0.8_ftlb, 0.75_ftlb, 0.8, frc::DCMotor::Falcon500FOC(1),
+          1.0,      11_V,     500_rpm};
+}
 
 /**
  * Runs `loops` updates with the input at its setpoint and the output turning

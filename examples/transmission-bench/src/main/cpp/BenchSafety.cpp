@@ -20,6 +20,9 @@ std::optional<std::string_view> BenchSafety::Check(
     m_trip = "shaft overspeed";
   } else if (m_stalledFor >= m_limits.stallTime - 1e-9_s) {
     m_trip = "input stalled";
+  } else if (status.inputTemperature > m_limits.maxMotorTemperature ||
+             status.loadTemperature > m_limits.maxMotorTemperature) {
+    m_trip = "motor overheated";
   } else if (!status.loadCellConnected) {
     m_trip = "load cell disconnected";
   } else if (status.shiftState == gaitlib::ShiftState::kFault) {

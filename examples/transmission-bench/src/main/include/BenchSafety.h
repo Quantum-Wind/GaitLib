@@ -8,6 +8,7 @@
 
 #include <gaitlib/transmission/Transmission.h>
 #include <units/angular_velocity.h>
+#include <units/temperature.h>
 #include <units/time.h>
 
 /** Limits the bench must stay inside. */
@@ -18,22 +19,30 @@ struct SafetyLimits {
   double stallFraction;
   /** ...once it has been for this long. */
   units::second_t stallTime;
+  /** Hottest either motor may get. */
+  units::fahrenheit_t maxMotorTemperature;
 };
 
 /** What the safety check looks at each loop. */
 struct SafetyStatus {
   units::revolutions_per_minute_t inputSpeed = 0_rpm;
   units::revolutions_per_minute_t outputSpeed = 0_rpm;
-  /** Input speed the bench is commanding (0 when not driving). */
+  /**
+   * Input speed the bench is commanding (0 when not driving). With the input
+   * on a voltage, the speed that voltage makes unloaded.
+   */
   units::revolutions_per_minute_t inputSetpoint = 0_rpm;
   bool loadCellConnected = true;
   gaitlib::ShiftState shiftState = gaitlib::ShiftState::kEngaged;
   units::second_t dt = 20_ms;
+  units::fahrenheit_t inputTemperature = 70_degF;
+  units::fahrenheit_t loadTemperature = 70_degF;
 };
 
 /**
  * Decides when the bench has to stop: a shaft overspeeding, the input stalled
- * against the load, the load cell lost, or the transmission faulted. Once
+ * against the load, a motor overheating, the load cell lost, or the
+ * transmission faulted. Once
  * tripped it stays tripped until Reset().
  */
 class BenchSafety {

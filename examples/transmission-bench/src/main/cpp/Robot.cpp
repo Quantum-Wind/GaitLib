@@ -3,6 +3,7 @@
 
 #include "Robot.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <limits>
 #include <string>
@@ -34,7 +35,12 @@ constexpr auto kSimPeriod = 5_ms;
 // Dashboard keys.
 constexpr const char* kManualRatio = "Bench/Manual/Ratio";
 constexpr const char* kManualSpeed = "Bench/Manual/Input Speed (rpm)";
+constexpr const char* kManualServo = "Bench/Manual/Servo Angle (deg)";
 constexpr const char* kManualLoad = "Bench/Manual/Load Torque (ft-lb)";
+constexpr const char* kShiftVoltage = "Bench/Shift Test/Input Voltage (V)";
+constexpr const char* kShiftHoldTime = "Bench/Shift Test/Hold Time (s)";
+constexpr const char* kShiftTorqueCut = "Bench/Shift Test/Torque Cut (s)";
+constexpr const char* kShiftStep = "Bench/Shift Test/Step";
 constexpr const char* kTare = "Bench/Load Cell/Tare";
 constexpr const char* kCalibrate = "Bench/Load Cell/Calibrate";
 constexpr const char* kKnownForce = "Bench/Load Cell/Known Force (lbf)";
@@ -55,7 +61,7 @@ LoadCellCalibratorSettings CalibratorSettings() {
 
 SweepTiming Timing() {
   return {bench::kSettleTime, bench::kMeasureTime, bench::kPhaseTimeout,
-          bench::kSpeedTolerance, bench::kLoadRampRate};
+          bench::kSpeedTolerance, bench::kLoadRampRate, bench::kSteadyTime};
 }
 
 TractionSettings Traction() {
@@ -64,11 +70,24 @@ TractionSettings Traction() {
           bench::kMinRatioEstimationSpeed};
 }
 
-BenchLimits Limits() {
-  return {bench::kSweepHeadroom * bench::kMaxShaftSpeed,
-          bench::kSweepHeadroom * bench::kMaxInputTorque,
-          bench::kSweepHeadroom * bench::kMaxLoadTorque,
-          bench::kPlannedEfficiency};
+BenchLimits Limits() { return SweepLimits(); }
+
+/** Prints the voltage and load range the efficiency sweep covers at each ratio. */
+void PrintSweepRanges(const std::vector<double>& ratios) {
+  std::printf("Sweep ranges (%d voltages x %d loads per ratio):\n",
+              bench::kSweepRatioCount, bench::kSweepRatioCount);
+  for (double ratio : ratios) {
+    auto range = RangeAtRatio(ratio, Limits());
+    if (range.IsEmpty()) {
+      std::printf("  ratio %.3f: nothing reachable (needs %.2f V to turn the "
+                  "heaviest load, but %.2f V is the most it may have)\n",
+                  ratio, range.minVoltage.value(), range.maxVoltage.value());
+    } else {
+      std::printf("  ratio %.3f: %.2f-%.2f V, up to %.3f ft-lb\n", ratio,
+                  range.minVoltage.value(), range.maxVoltage.value(),
+                  range.maxLoadTorque.value());
+    }
+  }
 }
 
 /**
@@ -116,6 +135,8 @@ void PublishMotors(const DynamometerReadings& readings,
                 readings.inputTemperature.value());
   sd::PutNumber("Bench/Motors/Input/Speed Setpoint (rpm)",
                 commands.inputSpeed ? commands.inputSpeed->value() : nan);
+  sd::PutNumber("Bench/Motors/Input/Voltage Setpoint (V)",
+                commands.inputVoltage ? commands.inputVoltage->value() : nan);
   sd::PutNumber("Bench/Motors/Load/Applied Voltage (V)",
                 readings.loadVoltage.value());
   sd::PutNumber("Bench/Motors/Load/Stator Current (A)",
@@ -162,14 +183,24 @@ Robot::Robot()
   m_autoChooser.SetDefaultOption(std::string{AutoRoutineName(AutoRoutine::kNone)},
                                  AutoRoutine::kNone);
   for (auto routine : {AutoRoutine::kSpinUpCheck, AutoRoutine::kSingleRatioSweep,
-                       AutoRoutine::kTractionLimit}) {
+                       AutoRoutine::kTractionLimit, AutoRoutine::kShiftTest,
+                       AutoRoutine::kServoHome,
+                       AutoRoutine::kServoMin, AutoRoutine::kServoMax}) {
     m_autoChooser.AddOption(std::string{AutoRoutineName(routine)}, routine);
   }
   sd::PutData("Bench/Auto Routine", &m_autoChooser);
 
-  sd::SetDefaultNumber(kManualRatio, 1.0);
+  // No ratio until one is typed in, so enabling teleop doesn't move the
+  // actuator.
+  sd::SetDefaultNumber(kManualRatio, 0.0);
+  // Negative: off, Bench/Manual/Ratio sets the ratio.
+  sd::SetDefaultNumber(kManualServo, -1.0);
   sd::SetDefaultNumber(kManualSpeed, 0.0);
   sd::SetDefaultNumber(kManualLoad, 0.0);
+  sd::SetDefaultNumber(kShiftVoltage, bench::kShiftTestVoltage.value());
+  sd::SetDefaultNumber(kShiftHoldTime, bench::kShiftTestHoldTime.value());
+  sd::SetDefaultNumber(kShiftTorqueCut, bench::kShiftTestTorqueCutTime.value());
+  sd::PutString(kShiftStep, "Idle");
   sd::SetDefaultBoolean(kTare, false);
   sd::SetDefaultBoolean(kCalibrate, false);
   sd::SetDefaultNumber(kKnownForce, 10.0);
@@ -185,7 +216,9 @@ Robot::Robot()
 }
 
 void Robot::SetMechanism(Mechanism mechanism) {
-  // The old transmission owns the servo's PWM channel: free it first.
+  // The old transmission, or a servo routine, owns the servo's PWM
+  // channel: free it first.
+  m_homeServo.reset();
   m_sim.reset();
   m_transmission.reset();
   m_mechanism = mechanism;
@@ -234,26 +267,46 @@ void Robot::Run(const SweepSetpoint& setpoint) {
   const auto& readings = m_dynamometer.GetReadings();
   auto command = m_transmission->GetDriveCommand();
   bool driving = command.mode == gaitlib::DriveMode::kTrack;
+  // On a voltage, the stall check compares against the speed it makes
+  // unloaded.
+  units::revolutions_per_minute_t expectedSpeed =
+      setpoint.inputVoltage
+          ? InputSpeedAt(units::math::abs(*setpoint.inputVoltage), 0_ftlb,
+                         Limits())
+          : setpoint.inputSpeed;
   auto trip = m_safety.Check({readings.inputSpeed, readings.outputSpeed,
-                              driving ? setpoint.inputSpeed : 0_rpm,
+                              driving ? expectedSpeed : 0_rpm,
                               m_loadCell.IsConnected(),
-                              m_transmission->GetShiftState(), GetPeriod()});
+                              m_transmission->GetShiftState(), GetPeriod(),
+                              readings.inputTemperature,
+                              readings.loadTemperature});
   if (trip) {
     StopBench();
     return;
   }
 
-  m_transmission->RequestRatio(setpoint.ratio);
+  if (setpoint.ratio > 0.0) {
+    m_transmission->RequestRatio(setpoint.ratio);
+  }
   command = m_transmission->GetDriveCommand();
-  sd::PutNumber("Bench/Setpoint/Ratio", setpoint.ratio);
-  sd::PutNumber("Bench/Setpoint/Input Speed (rpm)", setpoint.inputSpeed.value());
+  sd::PutNumber("Bench/Setpoint/Ratio", m_transmission->GetRatioSetpoint());
+  sd::PutNumber("Bench/Setpoint/Input Speed (rpm)",
+                setpoint.inputVoltage ? std::numeric_limits<double>::quiet_NaN()
+                                      : setpoint.inputSpeed.value());
+  sd::PutNumber("Bench/Setpoint/Input Voltage (V)",
+                setpoint.inputVoltage ? setpoint.inputVoltage->value()
+                                      : std::numeric_limits<double>::quiet_NaN());
   sd::PutNumber("Bench/Setpoint/Load Torque (ft-lb)",
                 setpoint.loadTorque.value());
   sd::PutString("Bench/Setpoint/Drive Mode",
                 std::string{DriveModeName(command.mode)});
   switch (command.mode) {
     case gaitlib::DriveMode::kTrack:
-      m_dynamometer.SetInputSpeed(setpoint.inputSpeed);
+      if (setpoint.inputVoltage) {
+        m_dynamometer.SetInputVoltage(*setpoint.inputVoltage);
+      } else {
+        m_dynamometer.SetInputSpeed(setpoint.inputSpeed);
+      }
       m_dynamometer.SetLoadTorque(setpoint.loadTorque);
       break;
     case gaitlib::DriveMode::kNeutral:
@@ -262,8 +315,14 @@ void Robot::Run(const SweepSetpoint& setpoint) {
       m_dynamometer.SetLoadTorque(0_ftlb);
       break;
     case gaitlib::DriveMode::kRevMatch:
-      // Spin the input to the output's speed through the next ratio.
-      m_dynamometer.SetInputSpeed(readings.outputSpeed * command.ratio);
+      // Spin the input to the output's speed through the next ratio. On a
+      // voltage, open-loop: the voltage that speed takes unloaded.
+      if (setpoint.inputVoltage) {
+        m_dynamometer.SetInputVoltage(bench::kMotor.Voltage(
+            0_Nm, readings.outputSpeed * command.ratio * bench::kInputCoupling));
+      } else {
+        m_dynamometer.SetInputSpeed(readings.outputSpeed * command.ratio);
+      }
       m_dynamometer.SetLoadTorque(0_ftlb);
       break;
   }
@@ -274,6 +333,7 @@ void Robot::StopBench() {
   m_transmission->Stop();
   sd::PutNumber("Bench/Setpoint/Ratio", m_transmission->GetRatioSetpoint());
   sd::PutNumber("Bench/Setpoint/Input Speed (rpm)", 0.0);
+  sd::PutNumber("Bench/Setpoint/Input Voltage (V)", 0.0);
   sd::PutNumber("Bench/Setpoint/Load Torque (ft-lb)", 0.0);
   sd::PutString("Bench/Setpoint/Drive Mode", "Stopped");
 }
@@ -308,11 +368,15 @@ void Robot::RobotPeriodic() {
 
 void Robot::DisabledInit() {
   StopBench();
+  m_homeServo.reset();
   if (m_sweep && !m_sweep->IsDone()) {
     FinishSweep("disabled before the sweep finished");
   }
   if (m_traction && !m_traction->IsDone()) {
     FinishTraction("disabled before the sweep finished");
+  }
+  if (m_shiftTest && !m_shiftTestReported) {
+    FinishShiftTest("disabled before the test finished");
   }
 }
 
@@ -356,6 +420,7 @@ void Robot::AutonomousInit() {
   AutoRoutine routine = m_autoChooser.GetSelected();
   m_sweep.reset();
   m_traction.reset();
+  m_shiftTest.reset();
   if (routine == AutoRoutine::kNone) {
     std::printf("Autonomous: no routine picked on Bench/Auto Routine\n");
     return;
@@ -364,21 +429,137 @@ void Robot::AutonomousInit() {
     StartTraction();
     return;
   }
+  if (routine == AutoRoutine::kShiftTest) {
+    StartShiftTest();
+    return;
+  }
   if (m_mechanism != Mechanism::kFixed) {
     SetMechanism(Mechanism::kFixed);
+  }
+  if (auto position = AutoRoutineServoPosition(routine)) {
+    m_homeServo.emplace(bench::Servo());
+    m_homeServo->SetPosition(*position);
+    auto pulse = bench::kServoStartPulse +
+                 (bench::kServoEndPulse - bench::kServoStartPulse) * *position;
+    std::printf("Autonomous: %s: servo on PWM %d to position %.2f (%.0f us)\n",
+                std::string{AutoRoutineName(routine)}.c_str(),
+                bench::kServoChannel, *position, pulse.value());
+    return;
   }
   std::printf("Autonomous: %s at ratio %.3f\n",
               std::string{AutoRoutineName(routine)}.c_str(),
               bench::kFixedRatio);
+  if (routine == AutoRoutine::kSingleRatioSweep) {
+    PrintSweepRanges(bench::SweepRatios(Mechanism::kFixed));
+  }
   StartSweep(AutoRoutineFileName(routine), AutoRoutinePoints(routine));
 }
 
 void Robot::AutonomousPeriodic() {
+  // Before the servo routines: the shift test holds the servo too.
+  if (m_shiftTest) {
+    RunShiftTest();
+    return;
+  }
+  if (m_homeServo) {
+    // Hold the servo; the motors stay stopped.
+    Sense();
+    StopBench();
+    return;
+  }
   if (m_traction) {
     RunTraction();
   } else {
     RunSweep();
   }
+}
+
+void Robot::StartShiftTest() {
+  // The test drives the servo itself, so no transmission may hold its PWM
+  // channel: the fixed-ratio mechanism has none.
+  SetMechanism(Mechanism::kFixed);
+  const auto& gears = bench::TwoSpeedConfig().gearRatios;
+  const auto& positions = bench::TwoSpeedServoConfig().gearPositions;
+  size_t low = std::max_element(gears.begin(), gears.end()) - gears.begin();
+  size_t high = std::min_element(gears.begin(), gears.end()) - gears.begin();
+  units::volt_t voltage = units::math::min(
+      units::math::abs(units::volt_t{sd::GetNumber(kShiftVoltage, 0.0)}),
+      bench::kMaxInputVoltage);
+  units::second_t hold{sd::GetNumber(kShiftHoldTime, 0.0)};
+  if (hold < bench::kShiftTestMinHoldTime) {
+    std::printf("Shift test: hold time %.2f s is too short, using %.2f s\n",
+                hold.value(), bench::kShiftTestMinHoldTime.value());
+    hold = bench::kShiftTestMinHoldTime;
+  }
+  units::second_t cut{sd::GetNumber(kShiftTorqueCut, 0.0)};
+  if (cut <= 0_s) {
+    cut = bench::kShiftTestTorqueCutTime;
+  }
+  std::printf(
+      "Autonomous: %s: input alone at %.2f V, %.2f s in each gear, %.2f s "
+      "torque cut; servo home %.3f (low, %.2f) -> %.3f (high, %.2f) -> "
+      "%.3f\n",
+      std::string{AutoRoutineName(AutoRoutine::kShiftTest)}.c_str(),
+      voltage.value(), hold.value(), cut.value(), positions[low], gears[low],
+      positions[high], gears[high], positions[low]);
+  m_homeServo.emplace(bench::Servo());
+  m_shiftTest.emplace(ShiftTestConfig{positions[low], positions[high], voltage,
+                                      hold, cut, bench::kShiftTestHomeTime});
+  m_shiftTestReported = false;
+}
+
+void Robot::RunShiftTest() {
+  // Only the input motor and the servo: the load motor and load cell aren't
+  // on the bench for this test, so neither is read or commanded.
+  m_dynamometer.Refresh();
+  const auto& readings = m_dynamometer.GetReadings();
+  if (m_shiftTest->IsDone()) {
+    m_dynamometer.CoastInput();
+    return;
+  }
+  auto command = m_shiftTest->Update(GetPeriod(), readings.inputSpeed,
+                                     readings.inputStatorCurrent);
+  // Overspeed, stall and temperature on the input; no load cell check.
+  units::revolutions_per_minute_t expected =
+      command.inputVoltage
+          ? InputSpeedAt(units::math::abs(*command.inputVoltage), 0_ftlb,
+                         Limits())
+          : 0_rpm;
+  auto trip = m_safety.Check({readings.inputSpeed, 0_rpm, expected,
+                              /*loadCellConnected=*/true,
+                              gaitlib::ShiftState::kEngaged, GetPeriod(),
+                              readings.inputTemperature, 70_degF});
+  sd::PutString(kShiftStep,
+                std::string{ShiftTestStepName(m_shiftTest->GetStep())});
+  if (trip) {
+    m_dynamometer.CoastInput();
+    FinishShiftTest(fmt::format("safety trip: {}", *trip));
+    return;
+  }
+  m_homeServo->SetPosition(command.servoPosition);
+  if (command.inputVoltage) {
+    m_dynamometer.SetInputVoltage(*command.inputVoltage);
+  } else {
+    m_dynamometer.CoastInput();
+  }
+  sd::PutNumber("Bench/Setpoint/Input Voltage (V)",
+                command.inputVoltage ? command.inputVoltage->value() : 0.0);
+  if (m_shiftTest->IsDone()) {
+    FinishShiftTest("");
+  }
+}
+
+void Robot::FinishShiftTest(std::string_view why) {
+  if (m_shiftTestReported) {
+    return;
+  }
+  m_shiftTestReported = true;
+  std::string summary = m_shiftTest->FormatSummary();
+  if (!why.empty()) {
+    summary += fmt::format("  stopped early: {}\n", why);
+  }
+  std::printf("%s", summary.c_str());
+  sd::PutString(kShiftStep, why.empty() ? "Done" : "Stopped");
 }
 
 void Robot::TeleopInit() {
@@ -396,7 +577,16 @@ void Robot::TeleopPeriodic() {
   m_manualLoad = units::math::min(
       units::math::max(target, m_manualLoad - step), m_manualLoad + step);
 
-  Run({sd::GetNumber(kManualRatio, 1.0),
+  // A servo angle (0 at kServoStartPulse up to kServoTravel) takes over from
+  // the ratio on the CVT: it asks for the ratio the calibration puts there,
+  // which puts the servo at exactly that angle, through the transmission and
+  // its interlocks.
+  double ratio = sd::GetNumber(kManualRatio, 0.0);
+  units::degree_t angle{sd::GetNumber(kManualServo, -1.0)};
+  if (angle >= 0_deg && m_mechanism == Mechanism::kCVT) {
+    ratio = bench::CVTRatioAtServoPosition(angle / bench::kServoTravel);
+  }
+  Run({ratio,
        units::revolutions_per_minute_t{sd::GetNumber(kManualSpeed, 0.0)},
        m_manualLoad});
 
@@ -412,9 +602,9 @@ void Robot::TestInit() {
   ApplyMechanismChoice();
   m_safety.Reset();
   m_pointMeter.Reset();
-  StartSweep(MechanismName(m_mechanism),
-             SweepGrid(bench::SweepRatios(m_mechanism),
-                       bench::SweepInputSpeeds(), bench::SweepLoadTorques()));
+  auto ratios = bench::SweepRatios(m_mechanism);
+  PrintSweepRanges(ratios);
+  StartSweep(MechanismName(m_mechanism), EfficiencySweepPoints(ratios));
 }
 
 void Robot::TestPeriodic() { RunSweep(); }
@@ -424,10 +614,13 @@ void Robot::StartSweep(std::string_view name,
   std::vector<OperatingPoint> points;
   for (const auto& point : grid) {
     if (auto why = WhyUnreachable(point, Limits())) {
-      std::printf("Skipping ratio %.3f, %.0f rpm, %.2f ft-lb: %.*s\n",
-                  point.ratio, point.inputSpeed.value(),
-                  point.loadTorque.value(), static_cast<int>(why->size()),
-                  why->data());
+      std::string input =
+          point.inputVoltage
+              ? fmt::format("{:.2f} V", point.inputVoltage->value())
+              : fmt::format("{:.0f} rpm", point.inputSpeed.value());
+      std::printf("Skipping ratio %.3f, %s, %.2f ft-lb: %.*s\n", point.ratio,
+                  input.c_str(), point.loadTorque.value(),
+                  static_cast<int>(why->size()), why->data());
     } else {
       points.push_back(point);
     }

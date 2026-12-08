@@ -44,6 +44,7 @@ src/phoenix6/native/                gaitlib-phoenix6 (gaitlib/phoenix6/): Module
 src/test/native/cpp/                GoogleTest unit tests, mirroring src/main/native/cpp
 src/test/phoenix6/cpp/              GoogleTest unit tests against simulated CTRE devices
 tools/drive-cycle/                  desktop analysis tool for the engineering report (not shipped)
+tools/policy-detail/                desktop tool that logs each shift policy's internals for AdvantageScope (not shipped)
 examples/gait-drive/                example robot program: either mechanism, sim or hardware, bench test
 examples/transmission-bench/        efficiency test bench: two Falcons, a load cell, either mechanism
 docs/                               guides (also rendered into the API reference)

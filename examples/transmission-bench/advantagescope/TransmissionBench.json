@@ -72,6 +72,16 @@
                 "rightSources": [
                   {
                     "type": "stepped",
+                    "logKey": "NT:/SmartDashboard/Bench/Setpoint/Input Voltage (V)",
+                    "logType": "Number",
+                    "visible": true,
+                    "options": {
+                      "color": "#d4a72c",
+                      "size": "normal"
+                    }
+                  },
+                  {
+                    "type": "stepped",
                     "logKey": "NT:/SmartDashboard/Bench/Sweep/Point",
                     "logType": "Number",
                     "visible": true,

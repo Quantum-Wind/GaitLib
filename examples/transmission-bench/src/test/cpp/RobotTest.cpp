@@ -15,6 +15,7 @@
 #include <thread>
 
 #include <frc/simulation/DriverStationSim.h>
+#include <frc/simulation/PWMSim.h>
 #include <frc/smartdashboard/SmartDashboard.h>
 #include <gtest/gtest.h>
 #include <networktables/NetworkTableInstance.h>
@@ -153,13 +154,13 @@ class RobotTest : public testing::Test {
 TEST_F(RobotTest, CVTMeasuresSimulatedEfficiency) {
   Choose("Bench/Mechanism", "CVT");
   Tare();
-  SetManual(1.5, 3000, 0.5);
+  SetManual(4.0, 3000, 0.5);
   // Steady state: the speed and load held, and a live window measured there.
   WaitFor(
       [this] {
         return m_robot.GetTrip() ||
                (Near("Bench/Input Speed (rpm)", 3000, 100) &&
-                Near("Bench/Live/Measured Ratio", 1.5, 0.05) &&
+                Near("Bench/Live/Measured Ratio", 4.0, 0.1) &&
                 Near("Bench/Live/Efficiency", 0.9, 0.03) &&
                 Near("Bench/Output Torque (ft-lb)", 0.5, 0.03));
       },
@@ -169,7 +170,7 @@ TEST_F(RobotTest, CVTMeasuresSimulatedEfficiency) {
   EXPECT_FALSE(m_robot.GetTrip()) << *m_robot.GetTrip();
   EXPECT_EQ(m_robot.GetMechanism(), Mechanism::kCVT);
   EXPECT_NEAR(sd::GetNumber("Bench/Input Speed (rpm)", 0), 3000, 100);
-  EXPECT_NEAR(sd::GetNumber("Bench/Live/Measured Ratio", 0), 1.5, 0.05);
+  EXPECT_NEAR(sd::GetNumber("Bench/Live/Measured Ratio", 0), 4.0, 0.1);
   EXPECT_NEAR(sd::GetNumber("Bench/Live/Efficiency", 0), 0.9, 0.03);
   EXPECT_NEAR(sd::GetNumber("Bench/Output Torque (ft-lb)", 0), 0.5, 0.03);
 }
@@ -177,22 +178,23 @@ TEST_F(RobotTest, CVTMeasuresSimulatedEfficiency) {
 TEST_F(RobotTest, TwoSpeedShiftsAndMeasuresSimulatedEfficiency) {
   Choose("Bench/Mechanism", "Two-speed");
   Tare();
-  // Gear 0 (1.6) up to speed, then gear 1 (0.9) under way.
-  SetManual(1.6, 2000, 0.0);
+  const auto gears = bench::TwoSpeedConfig().gearRatios;
+  // Gear 0 (low) up to speed, then gear 1 (high) under way.
+  SetManual(gears[0], 2000, 0.0);
   EXPECT_TRUE(WaitFor(
       [this] {
         return m_robot.GetTrip() || Near("Bench/Input Speed (rpm)", 2000, 100);
       },
       10s))
       << "never reached 2000 rpm in gear 0";
-  SetManual(0.9, 2000, 0.5);
+  SetManual(gears[1], 2000, 0.5);
   WaitFor(
-      [this] {
+      [this, &gears] {
         return m_robot.GetTrip() ||
                (m_robot.GetTransmission().GetShiftState() ==
                     gaitlib::ShiftState::kEngaged &&
-                m_robot.GetTransmission().GetEffectiveRatio() == 0.9 &&
-                Near("Bench/Live/Measured Ratio", 0.9, 0.03) &&
+                m_robot.GetTransmission().GetEffectiveRatio() == gears[1] &&
+                Near("Bench/Live/Measured Ratio", gears[1], 0.03) &&
                 Near("Bench/Live/Efficiency", 0.9, 0.03));
       },
       30s);
@@ -202,9 +204,47 @@ TEST_F(RobotTest, TwoSpeedShiftsAndMeasuresSimulatedEfficiency) {
   EXPECT_EQ(m_robot.GetMechanism(), Mechanism::kTwoSpeed);
   EXPECT_EQ(m_robot.GetTransmission().GetShiftState(),
             gaitlib::ShiftState::kEngaged);
-  EXPECT_DOUBLE_EQ(m_robot.GetTransmission().GetEffectiveRatio(), 0.9);
-  EXPECT_NEAR(sd::GetNumber("Bench/Live/Measured Ratio", 0), 0.9, 0.03);
+  EXPECT_DOUBLE_EQ(m_robot.GetTransmission().GetEffectiveRatio(), gears[1]);
+  EXPECT_NEAR(sd::GetNumber("Bench/Live/Measured Ratio", 0), gears[1], 0.03);
   EXPECT_NEAR(sd::GetNumber("Bench/Live/Efficiency", 0), 0.9, 0.03);
+}
+
+TEST_F(RobotTest, ShiftTestMovesTheServoUpAndBackWithTheInputAlone) {
+  Choose("Bench/Auto Routine", "Shift test (two-speed)");
+  sd::PutNumber("Bench/Shift Test/Input Voltage (V)", 3.0);
+  sd::PutNumber("Bench/Shift Test/Hold Time (s)", 1.0);
+  sd::PutNumber("Bench/Shift Test/Torque Cut (s)", 0.3);
+  frc::sim::PWMSim pwm{bench::kServoChannel};
+  frc::sim::DriverStationSim::SetAutonomous(true);
+  frc::sim::DriverStationSim::SetEnabled(true);
+  frc::sim::DriverStationSim::NotifyNewData();
+
+  // High gear: the servo 92 deg back from home, toward the start.
+  auto high = bench::kServoStartPulse +
+              bench::kTwoSpeedHighGearAngle / bench::kServoTravel *
+                  (bench::kServoEndPulse - bench::kServoStartPulse);
+  EXPECT_TRUE(WaitFor(
+      [&] { return std::abs(pwm.GetPulseMicrosecond() - high.value()) < 2; },
+      10s))
+      << "pulse " << pwm.GetPulseMicrosecond() << " us";
+  // Low gear again: the servo back home, the input driving.
+  auto low = bench::kServoStartPulse +
+             bench::kTwoSpeedLowGearAngle / bench::kServoTravel *
+                 (bench::kServoEndPulse - bench::kServoStartPulse);
+  EXPECT_TRUE(WaitFor(
+      [&] {
+        return sd::GetString("Bench/Shift Test/Step", "") == "Low gear again" &&
+               std::abs(pwm.GetPulseMicrosecond() - low.value()) < 2 &&
+               sd::GetNumber("Bench/Input Speed (rpm)", 0) > 500;
+      },
+      10s))
+      << "pulse " << pwm.GetPulseMicrosecond() << " us";
+  EXPECT_TRUE(WaitFor(
+      [] { return sd::GetString("Bench/Shift Test/Step", "") == "Done"; },
+      10s))
+      << sd::GetString("Bench/Shift Test/Step", "");
+  Disable();
+  EXPECT_FALSE(m_robot.GetTrip()) << *m_robot.GetTrip();
 }
 
 TEST_F(RobotTest, SweepWritesMeasuredPoints) {
@@ -290,3 +330,86 @@ TEST_F(RobotTest, TractionLimitRampsOnTheChosenMechanism) {
 }
 
 }  // namespace
+
+TEST_F(RobotTest, ServoRoutinesMoveTheServo) {
+  Choose("Bench/Mechanism", "CVT");
+  Choose("Bench/Auto Routine", "Servo home");
+  frc::sim::PWMSim pwm{bench::kServoChannel};
+  frc::sim::DriverStationSim::SetAutonomous(true);
+  frc::sim::DriverStationSim::SetEnabled(true);
+  frc::sim::DriverStationSim::NotifyNewData();
+  auto middle = (bench::kServoStartPulse + bench::kServoEndPulse) / 2;
+  EXPECT_TRUE(WaitFor(
+      [&] { return pwm.GetPulseMicrosecond() == middle.value(); }, 5s))
+      << "pulse " << pwm.GetPulseMicrosecond() << " us";
+  // Holds it with the motors stopped.
+  std::this_thread::sleep_for(200ms);
+  EXPECT_EQ(pwm.GetPulseMicrosecond(), middle.value());
+  EXPECT_EQ(sd::GetString("Bench/Setpoint/Drive Mode", ""), "Stopped");
+  EXPECT_EQ(m_robot.GetMechanism(), Mechanism::kFixed);
+  EXPECT_FALSE(m_robot.GetTrip());
+  Disable();
+
+  // Either end of the travel.
+  for (auto [routine, pulse] :
+       {std::pair{"Servo start (0 deg)", bench::kServoStartPulse},
+        std::pair{"Servo end (320 deg)", bench::kServoEndPulse}}) {
+    Choose("Bench/Auto Routine", routine);
+    frc::sim::DriverStationSim::SetAutonomous(true);
+    frc::sim::DriverStationSim::SetEnabled(true);
+    frc::sim::DriverStationSim::NotifyNewData();
+    EXPECT_TRUE(WaitFor(
+        [&] { return pwm.GetPulseMicrosecond() == pulse.value(); }, 5s))
+        << routine << ": pulse " << pwm.GetPulseMicrosecond() << " us";
+    Disable();
+  }
+
+  // Teleop gets the chosen mechanism back, servo and all.
+  SetEnabled(true);
+  EXPECT_TRUE(WaitFor([&] { return m_robot.GetMechanism() == Mechanism::kCVT; },
+                      5s));
+}
+
+TEST_F(RobotTest, TeleopLeavesTheServoAloneUntilARatioIsSet) {
+  Choose("Bench/Mechanism", "CVT");
+  frc::sim::PWMSim pwm{bench::kServoChannel};
+  pwm.ResetData();
+  SetManual(0.0, 0, 0.0);
+  SetEnabled(true);
+  ASSERT_TRUE(WaitFor(
+      [] { return sd::GetString("Bench/Setpoint/Drive Mode", "") == "Track"; },
+      5s));
+  std::this_thread::sleep_for(200ms);
+  EXPECT_EQ(pwm.GetPulseMicrosecond(), 0) << "the servo was driven";
+
+  // Typing a ratio in moves it.
+  sd::PutNumber("Bench/Manual/Ratio", bench::CVTConfig().minRatio);
+  EXPECT_TRUE(WaitFor(
+      [&] {
+        return pwm.GetPulseMicrosecond() == bench::kServoStartPulse.value();
+      },
+      5s))
+      << "pulse " << pwm.GetPulseMicrosecond() << " us";
+}
+
+TEST_F(RobotTest, TeleopServoAngleMovesTheCVTServo) {
+  Choose("Bench/Mechanism", "CVT");
+  frc::sim::PWMSim pwm{bench::kServoChannel};
+  SetManual(0.0, 0, 0.0);
+  sd::PutNumber("Bench/Manual/Servo Angle (deg)", 80.0);  // a quarter of 320
+  SetEnabled(true);
+  auto pulse = bench::kServoStartPulse +
+               0.25 * (bench::kServoEndPulse - bench::kServoStartPulse);
+  EXPECT_TRUE(WaitFor(
+      [&] { return pwm.GetPulseMicrosecond() == pulse.value(); }, 5s))
+      << "pulse " << pwm.GetPulseMicrosecond() << " us";
+  // Past the end clamps to it.
+  sd::PutNumber("Bench/Manual/Servo Angle (deg)", 400.0);
+  EXPECT_TRUE(WaitFor(
+      [&] {
+        return pwm.GetPulseMicrosecond() == bench::kServoEndPulse.value();
+      },
+      5s))
+      << "pulse " << pwm.GetPulseMicrosecond() << " us";
+  sd::PutNumber("Bench/Manual/Servo Angle (deg)", -1.0);
+}
